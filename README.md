@@ -1,5 +1,119 @@
-SILVER STRIKE — Android FPS prototype (v1.7)
+# SILVER STRIKE — Android FPS Prototype
 
-Initial source publication. See project files for Godot project configuration, gameplay scripts, scenes, and audio assets.
+This is the first playable prototype scaffold for Godot 4.3+.
 
-This repository contains the source project; it is not a prebuilt Android APK.
+## Current prototype
+- First-person 3D camera and basic weapon model
+- Industrial arena built from primitive geometry
+- Touch movement area, swipe-to-look, fire and reload controls
+- Enemies that approach and damage the player
+- Wave progression, health, ammo and score
+- Restart after game over
+
+## Open
+1. Install Godot 4.3 or newer.
+2. Import this folder using `project.godot`.
+3. Press F6/F5 to run the prototype on desktop.
+
+## Android export
+1. Install Android Studio / Android SDK and the matching Godot export templates.
+2. In Godot, configure Editor Settings → Export → Android (SDK paths).
+3. Project → Export → Add Android preset.
+4. Set package name to `com.silver.strike`.
+5. Export a debug APK and install it on an Android device.
+
+## Important
+This is a prototype, not a finished commercial-quality game. The environment and weapon are temporary primitive models. Test on a real phone, then replace placeholder art with optimized PBR assets, animation, sound, improved enemy navigation, and performance settings.
+
+## Version 0.2 — mobile controls pass
+- Landscape orientation configured.
+- Touch joystick positioning and local-coordinate handling corrected.
+- Right-side swipe look area retained.
+- Hold-to-fire behavior added.
+- HUD sizing and contrast improved for phone screens.
+
+The project still needs an actual Godot editor run and Android device testing before it can be called verified.
+
+## Version 0.3 — combat feedback
+- Added a centered aiming reticle.
+- Added a brief hit marker when a shot connects with an enemy.
+- Kept the feedback lightweight for mobile rendering.
+
+## Validation status
+The scripts and project structure were reviewed, but this environment does not have the Godot editor/runtime installed. The project has not been executed, exported to APK, or device-tested. Import and run it in Godot before treating this build as verified.
+
+## Version 0.4 — enemy and wave improvements
+- Added a tactical vest, shoulder pads and utility pouches to enemy models.
+- Enemies now use smoother acceleration and subtle lateral weaving while approaching.
+- Enemy speed and health increase gradually with each wave, with caps to avoid runaway scaling.
+- Enemies briefly flash when hit to improve combat feedback.
+
+## Validation status
+The source changes and ZIP packaging were checked. Godot is not available in this environment, so this version has not been run in the engine, exported as an APK, or tested on a phone.
+
+## Version 0.5 — weapon and arena polish
+- Added a short muzzle flash and point-light flash when firing.
+- Added extra weapon silhouette details and a subtle firing kick.
+- Added industrial hazard lane markings, support beams and visible ceiling light strips.
+- Kept the arena geometry procedural so no external assets are required.
+
+## Validation status
+The edited GDScript files and ZIP archive were created. Godot is not installed in this environment, so no engine parse/run, APK export, or physical-device test has been completed.
+
+## Version 0.6 — damage feedback and combat HUD
+- Added a brief red screen flash whenever the player takes damage.
+- Added a compact health bar with green / amber / red warning states.
+- Low health now changes the HUD health text to a warning color.
+- Added a wave-incoming message at the start of each wave.
+
+## Validation status
+- ZIP contents and source edits were checked. Godot is not installed in this environment, so engine parsing, gameplay execution, APK export, and phone testing remain pending.
+
+## Version 0.7 update
+- Added generated, original rifle firing and mechanical reload sound effects.
+- Added procedural first-person weapon recoil recovery and subtle walking bob/sway.
+- Audio is local/offline and does not require network access.
+- Godot editor/runtime validation and Android APK build are still required before release.
+
+## Version 0.8 update
+Enemy characters now use lightweight procedural movement animation (no external animation assets required). Hits trigger an impact sound and temporary flash, while defeated enemies play a short expanding energy effect before being removed. These effects are designed to remain lightweight for Android devices.
+
+## v0.9 – Tactical arena pass
+- Added six low, collision-enabled tactical barricades with amber identification strips.
+- Added four solid industrial drums around the arena perimeter.
+- Cover props are generated procedurally in `game.gd`; no external assets required.
+- The arena now has additional tactical movement lanes and physical obstacles.
+
+## v1.1 – Tactical enemy roles and boss waves
+- Every third regular enemy is a faster flanker that strafes more aggressively.
+- Every fifth wave introduces a heavy boss with increased health, size, and contact damage.
+- Boss waves are announced in the HUD; normal wave progression is retained.
+
+### v1.2 combat update
+Bosses now telegraph a heavy area attack with a ground warning before impact. Move away from the boss to avoid the shockwave. Standard enemies use short close-range lunges, while flankers circle more aggressively.
+
+## v1.3 — Explosive barrels
+Four red industrial barrels around the arena can now be shot. Their blast damages nearby enemies and can also hurt the player, so use distance and cover. A detonation awards a small score bonus. This feature is implemented in `scripts/explosive_barrel.gd` and connected to the player raycast hit system.
+
+Validation note: this source package has not been executed in Godot or tested on Android in this environment.
+
+## v1.4 — Integrated gameplay and mobile polish bundle
+- Added health and ammunition pickups with simple rotating world-space visuals; drops occur periodically after enemy eliminations.
+- Added Survival and five-wave Mission modes, with a campaign-complete state after wave five.
+- Added persistent best-score storage using Godot's `user://` configuration file.
+- Added pause/resume and in-game mode toggle controls.
+- HUD now reports game mode, remaining enemies and best score.
+- Existing boss, flanker, weapon, cover and explosive-barrel systems remain integrated.
+- Android landscape orientation and GL Compatibility remain enabled.
+
+### Validation status
+The ZIP archive was integrity-checked and source files were inspected. Godot is not installed in this environment, so GDScript engine parsing, gameplay execution, Android export and physical-device performance testing remain unverified. Treat this as a consolidated development build, not a release-certified APK.
+
+## v1.6 — Responsive HUD
+The HUD now recalculates its layout from the current viewport size. This improves scaling and positioning across landscape phone screens. The project still requires in-engine testing on multiple aspect ratios; the resize behavior has not been verified in Godot in this environment.
+
+## v1.7 AI update
+Enemy movement now includes local separation steering and role-based preferred engagement spacing. These changes are source-level improvements and still need in-engine gameplay validation.
+
+## Current GitHub mirror note
+The source files are being transferred from the v1.7 archive. Audio assets are not yet mirrored in this repository. This repository is source code only, not a prebuilt APK.
