@@ -1,0 +1,312 @@
+extends CanvasLayer
+
+var game
+var status_label: Label
+var message_label: Label
+var joystick: Control
+var fire_button: Button
+var reload_button: Button
+var weapon_button: Button
+var root: Control
+var joystick_touch := -1
+var look_touch := -1
+var look_last := Vector2.ZERO
+var stick := Vector2.ZERO
+var crosshair: Label
+var hitmarker: Label
+var hitmarker_time := 0.0
+var damage_overlay: ColorRect
+var damage_flash_time := 0.0
+var health_bar: ProgressBar
+var pause_button: Button
+var mode_button: Button
+var paused := false
+
+func setup(owner) -> void:
+    process_mode = Node.PROCESS_MODE_ALWAYS
+    game = owner
+    root = Control.new()
+    root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    root.mouse_filter = Control.MOUSE_FILTER_PASS
+    add_child(root)
+    root.resized.connect(_layout_hud)
+    status_label = Label.new()
+    status_label.position = Vector2(22, 18)
+    status_label.size = Vector2(760, 30)
+    status_label.add_theme_font_size_override("font_size", 17)
+    status_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+    status_label.add_theme_color_override("font_color", Color(0.88, 0.92, 0.96))
+    status_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+    status_label.add_theme_constant_override("shadow_offset_x", 2)
+    status_label.add_theme_constant_override("shadow_offset_y", 2)
+    root.add_child(status_label)
+    message_label = Label.new()
+    message_label.anchor_left = 0.5
+    message_label.anchor_right = 0.5
+    message_label.position = Vector2(-160, 76)
+    message_label.size = Vector2(320, 52)
+    message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    message_label.add_theme_font_size_override("font_size", 28)
+    message_label.add_theme_color_override("font_color", Color(0.95, 0.72, 0.34))
+    root.add_child(message_label)
+    crosshair = Label.new()
+    crosshair.text = "+"
+    crosshair.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+    crosshair.position = Vector2(-12, -20)
+    crosshair.size = Vector2(24, 40)
+    crosshair.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    crosshair.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    crosshair.add_theme_font_size_override("font_size", 28)
+    crosshair.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0, 0.82))
+    crosshair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    root.add_child(crosshair)
+    hitmarker = Label.new()
+    hitmarker.text = "×"
+    hitmarker.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+    hitmarker.position = Vector2(-15, -25)
+    hitmarker.size = Vector2(30, 50)
+    hitmarker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    hitmarker.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    hitmarker.add_theme_font_size_override("font_size", 34)
+    hitmarker.add_theme_color_override("font_color", Color(1.0, 0.78, 0.32))
+    hitmarker.visible = false
+    hitmarker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    root.add_child(hitmarker)
+    damage_overlay = ColorRect.new()
+    damage_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    damage_overlay.color = Color(0.72, 0.025, 0.015, 0.0)
+    damage_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    root.add_child(damage_overlay)
+    damage_overlay.z_index = -1
+    health_bar = ProgressBar.new()
+    health_bar.position = Vector2(24, 54)
+    health_bar.size = Vector2(210, 12)
+    health_bar.max_value = 100
+    health_bar.show_percentage = false
+    var bar_bg := StyleBoxFlat.new()
+    bar_bg.bg_color = Color(0.06, 0.07, 0.08, 0.82)
+    bar_bg.set_corner_radius_all(6)
+    health_bar.add_theme_stylebox_override("background", bar_bg)
+    var bar_fill := StyleBoxFlat.new()
+    bar_fill.bg_color = Color(0.18, 0.72, 0.48, 0.95)
+    bar_fill.set_corner_radius_all(6)
+    health_bar.add_theme_stylebox_override("fill", bar_fill)
+    root.add_child(health_bar)
+    _make_controls()
+    pause_button = _make_button("Ⅱ", Vector2(-62, 18), Vector2(44, 44))
+    pause_button.anchor_left = 1.0
+    pause_button.anchor_right = 1.0
+    pause_button.pressed.connect(_toggle_pause)
+    mode_button = _make_button("MODE", Vector2(-126, 18), Vector2(92, 44))
+    mode_button.anchor_left = 1.0
+    mode_button.anchor_right = 1.0
+    mode_button.pressed.connect(_toggle_mode)
+    _layout_hud()
+    update_status()
+
+func _layout_hud() -> void:
+    if not is_instance_valid(root) or not is_instance_valid(status_label) or not is_instance_valid(health_bar) or not is_instance_valid(message_label):
+        return
+    if not is_instance_valid(joystick) or not is_instance_valid(fire_button) or not is_instance_valid(reload_button) or not is_instance_valid(weapon_button) or not is_instance_valid(pause_button) or not is_instance_valid(mode_button):
+        return
+    var viewport_size := get_viewport().get_visible_rect().size
+    var scale_factor := clampf(minf(viewport_size.x / 960.0, viewport_size.y / 540.0), 0.72, 1.15)
+    var width := viewport_size.x
+    status_label.position = Vector2(18.0, 12.0) * scale_factor
+    status_label.size = Vector2(maxf(250.0, width - 250.0 * scale_factor), 30.0 * scale_factor)
+    status_label.add_theme_font_size_override("font_size", int(16.0 * scale_factor))
+    health_bar.position = Vector2(20.0, 48.0) * scale_factor
+    health_bar.size = Vector2(190.0, 11.0) * scale_factor
+    message_label.anchor_left = 0.5
+    message_label.anchor_right = 0.5
+    message_label.anchor_top = 0.0
+    message_label.anchor_bottom = 0.0
+    message_label.position = Vector2(-180.0, 70.0) * scale_factor
+    message_label.size = Vector2(360.0, 48.0) * scale_factor
+    message_label.add_theme_font_size_override("font_size", int(25.0 * scale_factor))
+    joystick.offset_left = 18.0 * scale_factor
+    joystick.offset_top = -190.0 * scale_factor
+    joystick.offset_right = 188.0 * scale_factor
+    joystick.offset_bottom = -18.0 * scale_factor
+    if joystick.get_child_count() > 0 and joystick.get_child(0) is Control:
+        joystick.get_child(0).position = Vector2(8.0, 8.0) * scale_factor
+        joystick.get_child(0).size = Vector2(154.0, 154.0) * scale_factor
+    fire_button.position = Vector2(-132.0, -174.0) * scale_factor
+    fire_button.size = Vector2(112.0, 112.0) * scale_factor
+    reload_button.position = Vector2(-130.0, -50.0) * scale_factor
+    reload_button.size = Vector2(108.0, 42.0) * scale_factor
+    weapon_button.position = Vector2(-130.0, -102.0) * scale_factor
+    weapon_button.size = Vector2(108.0, 42.0) * scale_factor
+    pause_button.position = Vector2(-56.0, 14.0) * scale_factor
+    pause_button.size = Vector2(42.0, 42.0) * scale_factor
+    mode_button.position = Vector2(-116.0, 14.0) * scale_factor
+    mode_button.size = Vector2(86.0, 42.0) * scale_factor
+
+func _make_controls() -> void:
+    joystick = Control.new()
+    joystick.anchor_left = 0.0
+    joystick.anchor_top = 1.0
+    joystick.anchor_right = 0.0
+    joystick.anchor_bottom = 1.0
+    joystick.offset_left = 24
+    joystick.offset_top = -210
+    joystick.offset_right = 214
+    joystick.offset_bottom = -20
+    joystick.mouse_filter = Control.MOUSE_FILTER_STOP
+    joystick.gui_input.connect(_on_joystick_input)
+    root.add_child(joystick)
+    var ring := Panel.new()
+    ring.position = Vector2(18, 18)
+    ring.size = Vector2(154, 154)
+    var ring_style := StyleBoxFlat.new()
+    ring_style.bg_color = Color(0.48, 0.58, 0.68, 0.17)
+    ring_style.border_color = Color(0.78, 0.84, 0.9, 0.45)
+    ring_style.set_border_width_all(2)
+    ring_style.set_corner_radius_all(77)
+    ring.add_theme_stylebox_override("panel", ring_style)
+    ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    joystick.add_child(ring)
+    fire_button = _make_button("FIRE", Vector2(-152, -190), Vector2(124, 124))
+    fire_button.anchor_left = 1
+    fire_button.anchor_right = 1
+    fire_button.anchor_top = 1
+    fire_button.anchor_bottom = 1
+    fire_button.button_down.connect(func(): game.player.request_fire())
+    reload_button = _make_button("RELOAD", Vector2(-148, -54), Vector2(116, 46))
+    reload_button.anchor_left = 1
+    reload_button.anchor_right = 1
+    reload_button.anchor_top = 1
+    reload_button.anchor_bottom = 1
+    reload_button.pressed.connect(func(): game.player.request_reload())
+    weapon_button = _make_button("WEAPON", Vector2(-148, -112), Vector2(116, 46))
+    weapon_button.anchor_left = 1
+    weapon_button.anchor_right = 1
+    weapon_button.anchor_top = 1
+    weapon_button.anchor_bottom = 1
+    weapon_button.pressed.connect(func(): game.player.cycle_weapon())
+
+func _make_button(caption: String, pos: Vector2, dimensions: Vector2) -> Button:
+    var button := Button.new()
+    button.text = caption
+    button.position = pos
+    button.size = dimensions
+    button.add_theme_font_size_override("font_size", 19)
+    button.add_theme_color_override("font_color", Color(0.96, 0.97, 0.98))
+    button.add_theme_stylebox_override("normal", _button_style(Color(0.10, 0.14, 0.18, 0.82)))
+    button.add_theme_stylebox_override("hover", _button_style(Color(0.17, 0.22, 0.27, 0.9)))
+    button.add_theme_stylebox_override("pressed", _button_style(Color(0.52, 0.34, 0.13, 0.94)))
+    root.add_child(button)
+    return button
+
+func _button_style(color: Color) -> StyleBoxFlat:
+    var style := StyleBoxFlat.new()
+    style.bg_color = color
+    style.border_color = Color(0.7, 0.78, 0.84, 0.65)
+    style.set_border_width_all(1)
+    style.set_corner_radius_all(16)
+    return style
+
+func _on_joystick_input(event: InputEvent) -> void:
+    if event is InputEventScreenTouch:
+        if event.pressed:
+            joystick_touch = event.index
+            _update_stick(event.position)
+        elif event.index == joystick_touch:
+            joystick_touch = -1
+            stick = Vector2.ZERO
+            game.player.set_move(Vector2.ZERO)
+    elif event is InputEventScreenDrag and event.index == joystick_touch:
+        _update_stick(event.position)
+
+func _update_stick(local_pos: Vector2) -> void:
+    var offset := local_pos - Vector2(95, 95)
+    stick = (offset / 62.0).limit_length(1.0)
+    game.player.set_move(Vector2(stick.x, -stick.y))
+
+func _input(event: InputEvent) -> void:
+    if event is InputEventScreenTouch:
+        if event.pressed:
+            var screen_width := get_viewport().get_visible_rect().size.x
+            if event.position.x > screen_width * 0.34 and event.position.x < screen_width * 0.80:
+                look_touch = event.index
+                look_last = event.position
+        elif event.index == look_touch:
+            look_touch = -1
+    elif event is InputEventScreenDrag and event.index == look_touch:
+        var delta := event.position - look_last
+        look_last = event.position
+        game.player.look_drag(delta)
+
+func _process(delta: float) -> void:
+    if damage_flash_time > 0.0:
+        damage_flash_time = maxf(0.0, damage_flash_time - delta)
+        var alpha := 0.34 * (damage_flash_time / 0.42)
+        damage_overlay.color = Color(0.72, 0.025, 0.015, alpha)
+    if hitmarker_time > 0.0:
+        hitmarker_time = maxf(0.0, hitmarker_time - delta)
+        if hitmarker_time <= 0.0 and is_instance_valid(hitmarker):
+            hitmarker.visible = false
+    if is_instance_valid(game) and is_instance_valid(game.player):
+        if is_instance_valid(fire_button) and fire_button.is_pressed():
+            game.player.request_fire()
+
+func _toggle_pause() -> void:
+    paused = not paused
+    get_tree().paused = paused
+    pause_button.text = "▶" if paused else "Ⅱ"
+    message_label.text = "PAUSED — TAP PLAY" if paused else ""
+
+func _toggle_mode() -> void:
+    if paused:
+        return
+    var next_mode := "MISSION" if game.game_mode == "SURVIVAL" else "SURVIVAL"
+    game.set_mode(next_mode)
+    mode_button.text = next_mode
+    set_message("MODE: " + next_mode)
+
+func update_status() -> void:
+    if not is_instance_valid(game) or not is_instance_valid(status_label):
+        return
+    var weapon_name: String = game.player.weapons[game.player.weapon_index]["name"]
+    status_label.text = "SILVER STRIKE | %s | WAVE %02d | ENEMIES %02d | SCORE %05d | BEST %05d | HP %03d | %s %02d/%02d +%03d" % [game.game_mode, game.wave, game.enemies_left, game.score, game.best_score, game.health, weapon_name, game.player.ammo, game.player.max_ammo, game.player.reserve_ammo]
+    if is_instance_valid(weapon_button):
+        weapon_button.text = "WEAPON: " + weapon_name
+    if is_instance_valid(health_bar):
+        health_bar.value = game.health
+        var fill := health_bar.get_theme_stylebox("fill") as StyleBoxFlat
+        if fill:
+            fill.bg_color = Color(0.86, 0.20, 0.16, 0.98) if game.health <= 30 else (Color(0.88, 0.62, 0.20, 0.98) if game.health <= 60 else Color(0.18, 0.72, 0.48, 0.95))
+    status_label.add_theme_color_override("font_color", Color(1.0, 0.48, 0.40) if game.health <= 30 else Color(0.88, 0.92, 0.96))
+
+func show_damage() -> void:
+    damage_flash_time = 0.42
+    damage_overlay.color = Color(0.72, 0.025, 0.015, 0.34)
+
+func set_message(value: String) -> void:
+    message_label.text = value
+    await get_tree().create_timer(1.0).timeout
+    if is_instance_valid(message_label):
+        message_label.text = ""
+
+func show_game_over() -> void:
+    message_label.text = "MISSION FAILED"
+    var restart := _make_button("RESTART", Vector2(-90, -20), Vector2(180, 60))
+    restart.anchor_left = 0.5
+    restart.anchor_right = 0.5
+    restart.anchor_top = 0.5
+    restart.anchor_bottom = 0.5
+    restart.pressed.connect(func(): game.restart_game())
+
+func show_campaign_complete() -> void:
+    message_label.text = "MISSION COMPLETE — SCORE %d" % game.score
+    var restart := _make_button("PLAY AGAIN", Vector2(-100, 30), Vector2(200, 58))
+    restart.anchor_left = 0.5
+    restart.anchor_right = 0.5
+    restart.anchor_top = 0.5
+    restart.anchor_bottom = 0.5
+    restart.pressed.connect(func(): get_tree().paused = false; game.restart_game())
+
+func show_hitmarker() -> void:
+    if is_instance_valid(hitmarker):
+        hitmarker.visible = true
+        hitmarker_time = 0.16
