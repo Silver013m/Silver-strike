@@ -1,0 +1,264 @@
+extends Node3D
+
+const PLAYER_SCRIPT = preload("res://scripts/player.gd")
+const ENEMY_SCRIPT = preload("res://scripts/enemy.gd")
+const HUD_SCRIPT = preload("res://scripts/hud.gd")
+const BARREL_SCRIPT = preload("res://scripts/explosive_barrel.gd")
+const PICKUP_SCRIPT = preload("res://scripts/pickup.gd")
+
+var player: CharacterBody3D
+var hud: CanvasLayer
+var wave := 0
+var enemies_left := 0
+var score := 0
+var health := 100
+var game_over := false
+var spawn_timer := 0.0
+var game_mode := "SURVIVAL"
+var campaign_complete := false
+var best_score := 0
+var pickup_counter := 0
+
+func _ready() -> void:
+    _load_progress()
+    _build_environment()
+    _build_arena()
+    _build_tactical_cover()
+    _spawn_player()
+    hud = CanvasLayer.new()
+    hud.set_script(HUD_SCRIPT)
+    add_child(hud)
+    hud.setup(self)
+    start_next_wave()
+
+func _process(delta: float) -> void:
+    if game_over:
+        return
+    if enemies_left <= 0:
+        spawn_timer += delta
+        if spawn_timer > 3.0:
+            spawn_timer = 0.0
+            if game_mode == "MISSION" and wave >= 5:
+                campaign_complete = true
+                game_over = true
+                _save_progress()
+                hud.show_campaign_complete()
+            else:
+                start_next_wave()
+
+func _build_environment() -> void:
+    var world := WorldEnvironment.new()
+    var env := Environment.new()
+    env.background_mode = Environment.BG_SKY
+    env.sky = Sky.new()
+    var sky_mat := ProceduralSkyMaterial.new()
+    sky_mat.sky_top_color = Color(0.035, 0.045, 0.06)
+    sky_mat.sky_horizon_color = Color(0.16, 0.18, 0.20)
+    sky_mat.ground_bottom_color = Color(0.025, 0.028, 0.03)
+    sky_mat.ground_horizon_color = Color(0.10, 0.11, 0.12)
+    env.sky.sky_material = sky_mat
+    env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+    env.ambient_light_color = Color(0.35, 0.38, 0.42)
+    env.ambient_light_energy = 0.55
+    env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+    world.environment = env
+    add_child(world)
+    var sun := DirectionalLight3D.new()
+    sun.rotation_degrees = Vector3(-48, -28, 0)
+    sun.light_energy = 1.15
+    sun.shadow_enabled = true
+    add_child(sun)
+
+func _build_arena() -> void:
+    _box(Vector3(0, -0.5, 0), Vector3(34, 1, 34), Color(0.16, 0.17, 0.18), true)
+    _box(Vector3(0, 2, -17), Vector3(34, 4, 1), Color(0.22, 0.23, 0.24), true)
+    _box(Vector3(0, 2, 17), Vector3(34, 4, 1), Color(0.22, 0.23, 0.24), true)
+    _box(Vector3(-17, 2, 0), Vector3(1, 4, 34), Color(0.20, 0.21, 0.22), true)
+    _box(Vector3(17, 2, 0), Vector3(1, 4, 34), Color(0.20, 0.21, 0.22), true)
+    for i in range(8):
+        var x := -12.0 + float(i % 4) * 8.0
+        var z := -9.0 + float(i / 4) * 18.0
+        _box(Vector3(x, 1.0, z), Vector3(1.6, 2.0, 1.6), Color(0.27, 0.28, 0.29), true)
+    for z in [-14.0, 14.0]:
+        _box(Vector3(0, 0.012, z), Vector3(22.0, 0.025, 0.12), Color(0.78, 0.56, 0.16), false)
+    for x in [-15.0, 15.0]:
+        _box(Vector3(x, 0.012, 0), Vector3(0.12, 0.025, 22.0), Color(0.78, 0.56, 0.16), false)
+    for x in [-15.8, 15.8]:
+        for z in [-11.0, 0.0, 11.0]:
+            _box(Vector3(x, 2.0, z), Vector3(0.32, 4.0, 0.32), Color(0.11, 0.13, 0.15), true)
+    for x in [-10.0, 0.0, 10.0]:
+        var light := OmniLight3D.new()
+        light.position = Vector3(x, 3.6, 0)
+        light.light_color = Color(0.58, 0.68, 0.78)
+        light.light_energy = 1.3
+        light.omni_range = 10
+        add_child(light)
+        var strip := MeshInstance3D.new()
+        var strip_mesh := BoxMesh.new()
+        strip_mesh.size = Vector3(2.4, 0.06, 0.18)
+        strip.mesh = strip_mesh
+        strip.position = Vector3(x, 3.78, 0)
+        var strip_mat := StandardMaterial3D.new()
+        strip_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+        strip_mat.albedo_color = Color(0.62, 0.78, 0.92)
+        strip_mat.emission_enabled = true
+        strip_mat.emission = Color(0.35, 0.58, 0.82)
+        strip.material_override = strip_mat
+        add_child(strip)
+
+func _build_tactical_cover() -> void:
+    var cover_points := [
+        Vector3(-7.0, 0.0, 2.5), Vector3(7.0, 0.0, 2.5),
+        Vector3(-7.0, 0.0, -5.5), Vector3(7.0, 0.0, -5.5),
+        Vector3(0.0, 0.0, -9.0), Vector3(0.0, 0.0, 6.0)
+    ]
+    for i in range(cover_points.size()):
+        var pos: Vector3 = cover_points[i]
+        var barricade := StaticBody3D.new()
+        barricade.position = pos + Vector3(0, 0.62, 0)
+        var block := MeshInstance3D.new()
+        var block_mesh := BoxMesh.new()
+        block_mesh.size = Vector3(2.8, 1.24, 0.72)
+        block.mesh = block_mesh
+        var metal := StandardMaterial3D.new()
+        metal.albedo_color = Color(0.19, 0.22, 0.24)
+        metal.metallic = 0.62
+        metal.roughness = 0.48
+        block.material_override = metal
+        barricade.add_child(block)
+        var collision := CollisionShape3D.new()
+        var shape := BoxShape3D.new()
+        shape.size = block_mesh.size
+        collision.shape = shape
+        barricade.add_child(collision)
+        add_child(barricade)
+        var stripe := MeshInstance3D.new()
+        var stripe_mesh := BoxMesh.new()
+        stripe_mesh.size = Vector3(2.45, 0.10, 0.035)
+        stripe.mesh = stripe_mesh
+        stripe.position = pos + Vector3(0, 0.72, 0.38)
+        var stripe_mat := StandardMaterial3D.new()
+        stripe_mat.albedo_color = Color(0.95, 0.58, 0.12)
+        stripe_mat.emission_enabled = true
+        stripe_mat.emission = Color(0.32, 0.12, 0.015)
+        stripe.material_override = stripe_mat
+        add_child(stripe)
+    for pos in [Vector3(-12.0, 0.62, -3.0), Vector3(12.0, 0.62, -3.0), Vector3(-12.0, 0.62, 8.0), Vector3(12.0, 0.62, 8.0)]:
+        var drum := StaticBody3D.new()
+        drum.position = pos
+        drum.set_script(BARREL_SCRIPT)
+        drum.game = self
+        add_child(drum)
+
+func _box(pos: Vector3, size: Vector3, color: Color, collision: bool) -> void:
+    var body := StaticBody3D.new() if collision else Node3D.new()
+    body.position = pos
+    var mesh := MeshInstance3D.new()
+    var box := BoxMesh.new()
+    box.size = size
+    mesh.mesh = box
+    var mat := StandardMaterial3D.new()
+    mat.albedo_color = color
+    mat.roughness = 0.88
+    mesh.material_override = mat
+    body.add_child(mesh)
+    if collision:
+        var shape := CollisionShape3D.new()
+        var box_shape := BoxShape3D.new()
+        box_shape.size = size
+        shape.shape = box_shape
+        body.add_child(shape)
+    add_child(body)
+
+func _spawn_player() -> void:
+    player = CharacterBody3D.new()
+    player.name = "Player"
+    player.position = Vector3(0, 1, 10)
+    player.set_script(PLAYER_SCRIPT)
+    add_child(player)
+
+func start_next_wave() -> void:
+    if game_over:
+        return
+    wave += 1
+    var boss_wave := wave % 5 == 0
+    var regular_count := mini(3 + wave * 2, 18)
+    var count := regular_count + (1 if boss_wave else 0)
+    hud.set_message("BOSS WAVE %02d" % wave if boss_wave else "WAVE %02d INCOMING" % wave)
+    enemies_left = count
+    hud.update_status()
+    for i in range(regular_count):
+        var angle := TAU * float(i) / float(regular_count)
+        var enemy := CharacterBody3D.new()
+        enemy.set_script(ENEMY_SCRIPT)
+        enemy.position = Vector3(cos(angle) * 13.0, 0.95, sin(angle) * 13.0)
+        enemy.game = self
+        enemy.speed = minf(1.8 + float(wave - 1) * 0.10, 3.0)
+        enemy.hp = 100 + mini(wave - 1, 8) * 8
+        enemy.is_flanker = i % 3 == 2
+        add_child(enemy)
+    if boss_wave:
+        var boss := CharacterBody3D.new()
+        boss.set_script(ENEMY_SCRIPT)
+        boss.position = Vector3(0, 0.95, -13.0)
+        boss.game = self
+        boss.is_boss = true
+        add_child(boss)
+
+func enemy_killed() -> void:
+    enemies_left = maxi(0, enemies_left - 1)
+    score += 100
+    best_score = maxi(best_score, score)
+    pickup_counter += 1
+    if pickup_counter % 3 == 0 and is_instance_valid(player):
+        _spawn_pickup(player.global_position + Vector3(randf_range(-3.0, 3.0), 0.0, randf_range(-3.0, 3.0)))
+    hud.update_status()
+
+func _spawn_pickup(pos: Vector3) -> void:
+    var item := Area3D.new()
+    item.set_script(PICKUP_SCRIPT)
+    item.kind = "health" if randf() < 0.5 else "ammo"
+    item.position = Vector3(clampf(pos.x, -14.0, 14.0), 0.8, clampf(pos.z, -14.0, 14.0))
+    add_child(item)
+
+func _load_progress() -> void:
+    var cfg := ConfigFile.new()
+    if cfg.load("user://silver_strike.cfg") == OK:
+        best_score = int(cfg.get_value("stats", "best_score", 0))
+
+func _save_progress() -> void:
+    best_score = maxi(best_score, score)
+    var cfg := ConfigFile.new()
+    cfg.set_value("stats", "best_score", best_score)
+    cfg.save("user://silver_strike.cfg")
+
+func damage_player(amount: int) -> void:
+    if game_over:
+        return
+    health = maxi(0, health - amount)
+    hud.show_damage()
+    hud.update_status()
+    if health <= 0:
+        game_over = true
+        _save_progress()
+        hud.show_game_over()
+
+func set_mode(mode_name: String) -> void:
+    for child in get_children():
+        if child is CharacterBody3D and child != player:
+            child.queue_free()
+    game_mode = mode_name
+    wave = 0
+    enemies_left = 0
+    score = 0
+    health = 100
+    game_over = false
+    campaign_complete = false
+    spawn_timer = 0.0
+    if is_instance_valid(hud):
+        hud.message_label.text = ""
+        hud.update_status()
+    start_next_wave()
+
+func restart_game() -> void:
+    get_tree().reload_current_scene()
