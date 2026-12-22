@@ -1,0 +1,272 @@
+extends CharacterBody3D
+
+const SPEED := 5.2
+const MOUSE_SENS := 0.0022
+var camera: Camera3D
+var pitch := 0.0
+var move_input := Vector2.ZERO
+var touch_look := Vector2.ZERO
+var fire_requested := false
+var fire_cooldown := 0.0
+var ammo := 30
+var max_ammo := 30
+var reserve_ammo := 120
+var weapon_index := 0
+var weapons := [
+    {"name": "RIFLE", "mag": 30, "reserve": 120, "damage": 34, "cooldown": 0.13, "reload": 1.5, "range": 80.0, "spread": 0.0},
+    {"name": "SMG", "mag": 40, "reserve": 160, "damage": 20, "cooldown": 0.075, "reload": 1.35, "range": 62.0, "spread": 0.012},
+    {"name": "SHOTGUN", "mag": 8, "reserve": 48, "damage": 17, "cooldown": 0.62, "reload": 1.8, "range": 42.0, "spread": 0.075}
+]
+var reloading := false
+var reload_time := 0.0
+var muzzle_flash: MeshInstance3D
+var muzzle_light: OmniLight3D
+var flash_time := 0.0
+var weapon_root: Node3D
+var game
+var shot_audio: AudioStreamPlayer
+var reload_audio: AudioStreamPlayer
+var weapon_base_position := Vector3(0.0, 0.0, 0.0)
+var weapon_bob_time := 0.0
+var recoil_offset := 0.0
+var is_moving := false
+
+func _ready() -> void:
+    game = get_parent()
+    var collision := CollisionShape3D.new()
+    var capsule := CapsuleShape3D.new()
+    capsule.radius = 0.38
+    capsule.height = 1.8
+    collision.shape = capsule
+    add_child(collision)
+    camera = Camera3D.new()
+    camera.position = Vector3(0, 0.62, 0)
+    camera.fov = 82.0
+    camera.current = true
+    add_child(camera)
+    _make_weapon()
+    _apply_weapon_stats(false)
+    shot_audio = AudioStreamPlayer.new()
+    shot_audio.stream = load("res://audio/rifle_shot.wav")
+    shot_audio.volume_db = -4.0
+    add_child(shot_audio)
+    reload_audio = AudioStreamPlayer.new()
+    reload_audio.stream = load("res://audio/reload_mech.wav")
+    reload_audio.volume_db = -7.0
+    add_child(reload_audio)
+    if not OS.has_feature("mobile"):
+        Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _make_weapon() -> void:
+    weapon_root = Node3D.new()
+    camera.add_child(weapon_root)
+    weapon_base_position = Vector3.ZERO
+    var weapon := MeshInstance3D.new()
+    var mesh := BoxMesh.new()
+    mesh.size = Vector3(0.18, 0.18, 0.72)
+    weapon.mesh = mesh
+    weapon.position = Vector3(0.34, -0.28, -0.62)
+    var mat := StandardMaterial3D.new()
+    mat.albedo_color = Color(0.12, 0.14, 0.16)
+    mat.metallic = 0.8
+    mat.roughness = 0.3
+    weapon.material_override = mat
+    weapon_root.add_child(weapon)
+    var barrel := MeshInstance3D.new()
+    var barrel_mesh := CylinderMesh.new()
+    barrel_mesh.top_radius = 0.035
+    barrel_mesh.bottom_radius = 0.035
+    barrel_mesh.height = 0.42
+    barrel.mesh = barrel_mesh
+    barrel.rotation_degrees.x = 90
+    barrel.position = Vector3(0.34, -0.25, -1.05)
+    barrel.material_override = mat
+    weapon_root.add_child(barrel)
+    var stock := MeshInstance3D.new()
+    var stock_mesh := BoxMesh.new()
+    stock_mesh.size = Vector3(0.16, 0.16, 0.34)
+    stock.mesh = stock_mesh
+    stock.position = Vector3(0.34, -0.29, -0.23)
+    stock.material_override = mat
+    weapon_root.add_child(stock)
+    var optic := MeshInstance3D.new()
+    var optic_mesh := BoxMesh.new()
+    optic_mesh.size = Vector3(0.10, 0.09, 0.20)
+    optic.mesh = optic_mesh
+    optic.position = Vector3(0.34, -0.15, -0.63)
+    optic.material_override = mat
+    weapon_root.add_child(optic)
+    muzzle_flash = MeshInstance3D.new()
+    var flash_mesh := SphereMesh.new()
+    flash_mesh.radius = 0.12
+    flash_mesh.height = 0.24
+    muzzle_flash.mesh = flash_mesh
+    muzzle_flash.position = Vector3(0.34, -0.25, -1.30)
+    var flash_mat := StandardMaterial3D.new()
+    flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    flash_mat.albedo_color = Color(1.0, 0.62, 0.18)
+    flash_mat.emission_enabled = true
+    flash_mat.emission = Color(1.0, 0.42, 0.08)
+    muzzle_flash.material_override = flash_mat
+    muzzle_flash.visible = false
+    weapon_root.add_child(muzzle_flash)
+    muzzle_light = OmniLight3D.new()
+    muzzle_light.position = Vector3(0.34, -0.25, -1.30)
+    muzzle_light.light_color = Color(1.0, 0.55, 0.22)
+    muzzle_light.light_energy = 2.2
+    muzzle_light.omni_range = 3.0
+    muzzle_light.visible = false
+    weapon_root.add_child(muzzle_light)
+
+func _unhandled_input(event: InputEvent) -> void:
+    if event is InputEventKey and event.pressed and not event.echo:
+        if event.keycode == KEY_1:
+            switch_weapon(0)
+        elif event.keycode == KEY_2:
+            switch_weapon(1)
+        elif event.keycode == KEY_3:
+            switch_weapon(2)
+        elif event.keycode == KEY_Q:
+            cycle_weapon()
+        elif event.keycode == KEY_R:
+            start_reload()
+    if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+        rotate_y(-event.relative.x * MOUSE_SENS)
+        pitch = clampf(pitch - event.relative.y * MOUSE_SENS, -1.35, 1.35)
+        camera.rotation.x = pitch
+    if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+        Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _process(delta: float) -> void:
+    var moving_now := move_input.length() > 0.12
+    if moving_now:
+        weapon_bob_time += delta * 9.0
+    else:
+        weapon_bob_time = lerpf(weapon_bob_time, 0.0, minf(1.0, delta * 5.0))
+    var bob_x := sin(weapon_bob_time * 0.5) * 0.012 if moving_now else 0.0
+    var bob_y := absf(cos(weapon_bob_time)) * 0.014 if moving_now else 0.0
+    recoil_offset = move_toward(recoil_offset, 0.0, delta * 0.42)
+    if is_instance_valid(weapon_root):
+        weapon_root.position = weapon_base_position + Vector3(bob_x, bob_y, recoil_offset)
+        weapon_root.rotation.x = lerpf(weapon_root.rotation.x, 0.0, minf(1.0, delta * 12.0))
+
+func _physics_process(delta: float) -> void:
+    if game.game_over:
+        return
+    fire_cooldown = maxf(0.0, fire_cooldown - delta)
+    if flash_time > 0.0:
+        flash_time = maxf(0.0, flash_time - delta)
+        if flash_time <= 0.0:
+            muzzle_flash.visible = false
+            muzzle_light.visible = false
+    if reload_time > 0:
+        reload_time -= delta
+        if reload_time <= 0:
+            var needed := max_ammo - ammo
+            var loaded := mini(needed, reserve_ammo)
+            ammo += loaded
+            reserve_ammo -= loaded
+            reloading = false
+            game.hud.update_status()
+    rotate_y(-touch_look.x * MOUSE_SENS * 2.8)
+    pitch = clampf(pitch - touch_look.y * MOUSE_SENS * 2.8, -1.35, 1.35)
+    camera.rotation.x = pitch
+    touch_look = Vector2.ZERO
+    var input_dir := move_input
+    if not OS.has_feature("mobile"):
+        input_dir = Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+    var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
+    is_moving = input_dir.length() > 0.12
+    velocity.x = direction.x * SPEED
+    velocity.z = direction.z * SPEED
+    if not is_on_floor():
+        velocity.y -= 20.0 * delta
+    else:
+        velocity.y = 0
+    move_and_slide()
+    if fire_requested:
+        shoot()
+        fire_requested = false
+
+func shoot() -> void:
+    if fire_cooldown > 0 or reloading:
+        return
+    if ammo <= 0:
+        start_reload()
+        return
+    ammo -= 1
+    var weapon_data: Dictionary = weapons[weapon_index]
+    fire_cooldown = float(weapon_data["cooldown"])
+    flash_time = 0.055
+    muzzle_flash.visible = true
+    muzzle_light.visible = true
+    recoil_offset = 0.12
+    weapon_root.rotation.x = -0.055
+    if is_instance_valid(shot_audio):
+        shot_audio.play()
+    game.hud.update_status()
+    var from := camera.global_position
+    var shot_count := 6 if weapon_index == 2 else 1
+    var hit_any := false
+    for pellet in range(shot_count):
+        var direction := -camera.global_transform.basis.z
+        if weapon_index == 1:
+            direction = (direction + camera.global_transform.basis.x * randf_range(-0.012, 0.012) + camera.global_transform.basis.y * randf_range(-0.012, 0.012)).normalized()
+        elif weapon_index == 2:
+            direction = (direction + camera.global_transform.basis.x * randf_range(-0.075, 0.075) + camera.global_transform.basis.y * randf_range(-0.075, 0.075)).normalized()
+        var to := from + direction * float(weapon_data["range"])
+        var query := PhysicsRayQueryParameters3D.create(from, to)
+        query.exclude = [self]
+        var hit := get_world_3d().direct_space_state.intersect_ray(query)
+        if hit and hit.collider.has_method("take_damage"):
+            hit.collider.take_damage(int(weapon_data["damage"]))
+            hit_any = true
+    if hit_any:
+        game.hud.show_hitmarker()
+    pitch = clampf(pitch + 0.008, -1.35, 1.35)
+    camera.rotation.x = pitch
+
+func start_reload() -> void:
+    if reloading or ammo == max_ammo or reserve_ammo <= 0:
+        return
+    reloading = true
+    reload_time = float(weapons[weapon_index]["reload"])
+    game.hud.set_message("RELOADING")
+    if is_instance_valid(reload_audio):
+        reload_audio.play()
+
+func set_move(v: Vector2) -> void:
+    move_input = v.limit_length(1.0)
+
+func look_drag(v: Vector2) -> void:
+    touch_look += v
+
+func request_fire() -> void:
+    fire_requested = true
+
+func request_reload() -> void:
+    start_reload()
+
+func cycle_weapon() -> void:
+    switch_weapon((weapon_index + 1) % weapons.size())
+
+func switch_weapon(index: int) -> void:
+    if index < 0 or index >= weapons.size() or index == weapon_index or reloading:
+        return
+    weapon_index = index
+    _apply_weapon_stats(true)
+    if is_instance_valid(game.hud):
+        game.hud.set_message(str(weapons[weapon_index]["name"]))
+        game.hud.update_status()
+
+func _apply_weapon_stats(refill: bool) -> void:
+    var data: Dictionary = weapons[weapon_index]
+    max_ammo = int(data["mag"])
+    reserve_ammo = int(data["reserve"])
+    if refill:
+        ammo = max_ammo
+    else:
+        ammo = max_ammo
+    fire_cooldown = 0.0
+    if is_instance_valid(weapon_root):
+        weapon_root.scale = Vector3(1.0, 1.0, 1.0) if weapon_index == 0 else (Vector3(0.92, 0.92, 0.82) if weapon_index == 1 else Vector3(1.18, 1.12, 0.9))
