@@ -6,8 +6,70 @@
 - Kept the existing boss attack telegraph, combat damage, and wave rules unchanged.
 - Runtime validation in Godot is still required.
 
+## v0.8
+- Added procedural enemy walk cycles with alternating arm and leg movement.
+- Added subtle body/head movement while enemies advance.
+- Added enemy impact audio and a stronger hit flash.
+- Added a brief expanding energy burst when an enemy is defeated.
+
+## v0.7
+- Added offline rifle shot audio.
+- Added mechanical reload audio.
+- Added subtle weapon movement while walking.
+- Added recoil animation with smooth recovery.
+
+## v0.6
+- Added player damage flash, health display and wave notifications.
+
+## v0.9
+- Added collision-enabled tactical cover blocks and industrial drums.
+- Added amber cover markings and metallic prop materials.
+- No external asset dependencies.
+
+## v1.0
+- Added three distinct weapon profiles (rifle, SMG, shotgun).
+- Added weapon switching, ammo reserves, weapon-specific reloads and shotgun spread.
+- Added mobile weapon-cycle HUD control and desktop keyboard shortcuts.
+
+## v1.1
+- Added faster flanker enemy behavior with wider orbit movement.
+- Added a heavy boss on every fifth wave, with increased health, scale, and attack damage.
+- Added boss-wave HUD announcement.
+
+## v1.2
+- Added a telegraphed boss shockwave with a visible ground warning and an evade window.
+- Added short, readable close-range lunges for standard enemies.
+- Improved flanker circling and varied enemy attack timing.
+- Kept the combat logic lightweight for mobile devices.
+
+## v1.3 — Explosive combat props
+- Replaced the four decorative edge drums with shootable explosive barrels.
+- Barrel detonations apply distance-scaled damage to nearby enemies and the player.
+- Added a lightweight expanding/fading blast visual and a small score bonus.
+- Explosions remove the barrel collision and clean up the effect automatically.
+
 ## Validation status
 - Source changes and ZIP integrity were checked.
 - Godot editor/runtime is not available in this environment; engine parsing, gameplay execution, Android export, and phone testing remain pending.
 
-Earlier versions and feature history are preserved in the original project archive.
+## v1.4 — One-pass feature bundle
+- Health/ammo pickups with periodic enemy-drop logic.
+- Survival and five-wave Mission progression.
+- Campaign completion screen and persistent best-score record.
+- Pause/resume and mode switching from the HUD.
+- Expanded HUD telemetry: mode, enemies remaining and best score.
+- Retained the previous weapon, enemy-role, boss, tactical-cover and explosive-barrel systems.
+- Validation limited to source/ZIP inspection; Godot runtime and Android device tests are still pending.
+
+## v1.5
+- Fixed pause/resume processing while the scene tree is paused.
+- Reset active wave state correctly when changing game modes.
+- Updated best-score tracking and compacted HUD status typography.
+
+## v1.6 — Responsive mobile HUD
+- Added viewport-aware HUD layout sizing for different landscape phone dimensions.
+- Status text, health bar, center notifications, joystick and action buttons now scale within safe limits.
+- Controls remain anchored to the screen edges while the central notification stays centered.
+- Added a resize-triggered layout refresh for window and orientation-size changes.
+
+Validation: source-level inspection and ZIP integrity checks only. Godot engine parsing, gameplay execution and Android device testing remain pending.
