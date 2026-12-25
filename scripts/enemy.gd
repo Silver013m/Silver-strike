@@ -277,7 +277,7 @@ func _physics_process(delta: float) -> void:
     anim_time += delta
     hit_reaction = maxf(0.0, hit_reaction - delta)
     attack_timer -= delta
-    var target := game.player.global_position
+    var target: Vector3 = game.player.global_position
     var flat := Vector3(target.x - global_position.x, 0, target.z - global_position.z)
     var distance := flat.length()
     var moving := distance > (3.6 if is_boss and attack_windup > 0.0 else 1.45)
@@ -322,9 +322,12 @@ func _physics_process(delta: float) -> void:
         for other in neighbors:
             if other == self or not is_instance_valid(other) or other.dead:
                 continue
-            var away := global_position - other.global_position
+            var other_node := other as Node3D
+            if other_node == null:
+                continue
+            var away: Vector3 = global_position - other_node.global_position
             away.y = 0.0
-            var gap := away.length()
+            var gap: float = away.length()
             if gap > 0.001 and gap < 1.25:
                 separation += away.normalized() * ((1.25 - gap) / 1.25)
         if separation.length() > 0.001:
@@ -397,7 +400,7 @@ func _fire_ranged_attack() -> void:
     if dead or not is_instance_valid(game.player) or game.game_over:
         return
     var origin := global_position + Vector3(0, 0.72, 0)
-    var target := game.player.global_position + Vector3(0, 0.55, 0)
+    var target: Vector3 = game.player.global_position + Vector3(0, 0.55, 0)
     var query := PhysicsRayQueryParameters3D.create(origin, target)
     query.exclude = [self]
     var hit := get_world_3d().direct_space_state.intersect_ray(query)
