@@ -344,6 +344,10 @@ func _toggle_pause() -> void:
     message_label.text = "PAUSED — TAP PLAY" if paused else ""
 
 
+func set_sprint_label(active: bool) -> void:
+    if is_instance_valid(sprint_button):
+        sprint_button.text = "RUN ON" if active else "SPRINT"
+
 func set_aim_label(active: bool) -> void:
     if is_instance_valid(aim_button):
         aim_button.text = "AIM ON" if active else "AIM"
