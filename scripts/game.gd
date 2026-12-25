@@ -28,12 +28,16 @@ const CAMPAIGN_DATA := [
 ]
 var best_score := 0
 var pickup_counter := 0
+var active_environment: Environment
+var sun_light: DirectionalLight3D
+var mission_setpiece: Node3D
 
 func _ready() -> void:
     _load_progress()
     _build_environment()
     _build_arena()
     _build_tactical_cover()
+    _build_mission_setpiece(0)
     _spawn_player()
     hud = CanvasLayer.new()
     hud.set_script(HUD_SCRIPT)
@@ -80,11 +84,13 @@ func _build_environment() -> void:
     env.ambient_light_energy = 0.55
     env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     world.environment = env
+    active_environment = env
     add_child(world)
     var sun := DirectionalLight3D.new()
     sun.rotation_degrees = Vector3(-48, -28, 0)
     sun.light_energy = 1.15
     sun.shadow_enabled = true
+    sun_light = sun
     add_child(sun)
 
 func _build_arena() -> void:
@@ -123,6 +129,85 @@ func _build_arena() -> void:
         strip_mat.emission = Color(0.35, 0.58, 0.82)
         strip.material_override = strip_mat
         add_child(strip)
+
+func _build_mission_setpiece(index: int) -> void:
+    if is_instance_valid(mission_setpiece):
+        mission_setpiece.queue_free()
+    mission_setpiece = Node3D.new()
+    mission_setpiece.name = "MissionSetpiece_%02d" % (index + 1)
+    add_child(mission_setpiece)
+
+    var palettes := [
+        [Color(0.30, 0.34, 0.37), Color(0.92, 0.58, 0.16), Color(0.20, 0.24, 0.28)],
+        [Color(0.38, 0.29, 0.19), Color(0.78, 0.62, 0.34), Color(0.22, 0.20, 0.17)],
+        [Color(0.22, 0.27, 0.31), Color(0.72, 0.76, 0.78), Color(0.12, 0.16, 0.20)],
+        [Color(0.10, 0.17, 0.23), Color(0.18, 0.62, 0.78), Color(0.08, 0.12, 0.18)],
+        [Color(0.31, 0.25, 0.20), Color(0.84, 0.36, 0.18), Color(0.18, 0.16, 0.15)],
+        [Color(0.16, 0.19, 0.23), Color(0.88, 0.72, 0.34), Color(0.07, 0.10, 0.14)]
+    ]
+    var palette: Array = palettes[clampi(index, 0, palettes.size() - 1)]
+    var sky_material := active_environment.sky.sky_material as ProceduralSkyMaterial
+    sky_material.sky_top_color = palette[2]
+    sky_material.sky_horizon_color = palette[0].lightened(0.22)
+    active_environment.ambient_light_color = palette[0].lightened(0.18)
+    if is_instance_valid(sun_light):
+        sun_light.light_color = palette[1].lightened(0.25)
+        sun_light.light_energy = 0.82 if index == 3 else 1.05
+
+    match index:
+        0:
+            _mission_prop(Vector3(-11, 1.4, -11), Vector3(3.0, 2.8, 2.2), palette[0], true)
+            _mission_prop(Vector3(11, 1.2, 11), Vector3(3.4, 2.4, 2.4), palette[0], true)
+            _mission_prop(Vector3(0, 2.4, -15.0), Vector3(8.0, 4.8, 0.35), palette[1], false)
+        1:
+            for pos in [Vector3(-11, 1.1, -5), Vector3(11, 1.1, -5), Vector3(-11, 1.1, 7), Vector3(11, 1.1, 7)]:
+                _mission_prop(pos, Vector3(3.0, 2.2, 3.0), palette[0], true)
+            _mission_prop(Vector3(0, 2.2, -15.0), Vector3(10.0, 4.4, 0.4), palette[1], false)
+        2:
+            _mission_prop(Vector3(-12, 2.0, 0), Vector3(2.0, 4.0, 10.0), palette[0], true)
+            _mission_prop(Vector3(12, 2.0, 0), Vector3(2.0, 4.0, 10.0), palette[0], true)
+            _mission_prop(Vector3(0, 0.8, -13), Vector3(5.0, 1.6, 2.0), palette[1], true)
+        3:
+            for x in [-12.0, 12.0]:
+                for z in [-10.0, 10.0]:
+                    _mission_prop(Vector3(x, 2.0, z), Vector3(1.2, 4.0, 1.2), palette[1], false)
+            _mission_prop(Vector3(0, 3.0, -15.0), Vector3(12.0, 0.25, 0.25), palette[1], false)
+        4:
+            _mission_prop(Vector3(-10, 1.6, -12), Vector3(4.0, 3.2, 2.0), palette[0], true)
+            _mission_prop(Vector3(10, 1.6, 12), Vector3(4.0, 3.2, 2.0), palette[0], true)
+            _mission_prop(Vector3(-13, 1.0, 7), Vector3(2.0, 2.0, 5.0), palette[1], true)
+            _mission_prop(Vector3(13, 1.0, -7), Vector3(2.0, 2.0, 5.0), palette[1], true)
+        5:
+            _mission_prop(Vector3(-11, 2.0, -11), Vector3(2.0, 4.0, 2.0), palette[1], false)
+            _mission_prop(Vector3(11, 2.0, -11), Vector3(2.0, 4.0, 2.0), palette[1], false)
+            _mission_prop(Vector3(-11, 2.0, 11), Vector3(2.0, 4.0, 2.0), palette[1], false)
+            _mission_prop(Vector3(11, 2.0, 11), Vector3(2.0, 4.0, 2.0), palette[1], false)
+            _mission_prop(Vector3(0, 2.0, -15.0), Vector3(9.0, 4.0, 0.5), palette[0], true)
+
+func _mission_prop(pos: Vector3, dimensions: Vector3, tint: Color, solid: bool) -> void:
+    var holder: Node3D
+    if solid:
+        var body := StaticBody3D.new()
+        var collision := CollisionShape3D.new()
+        var shape := BoxShape3D.new()
+        shape.size = dimensions
+        collision.shape = shape
+        body.add_child(collision)
+        holder = body
+    else:
+        holder = Node3D.new()
+    holder.position = pos
+    var mesh_instance := MeshInstance3D.new()
+    var mesh := BoxMesh.new()
+    mesh.size = dimensions
+    mesh_instance.mesh = mesh
+    var material := StandardMaterial3D.new()
+    material.albedo_color = tint
+    material.metallic = 0.38
+    material.roughness = 0.62
+    mesh_instance.material_override = material
+    holder.add_child(mesh_instance)
+    mission_setpiece.add_child(holder)
 
 func _build_tactical_cover() -> void:
     var cover_points := [
@@ -279,6 +364,8 @@ func set_mode(mode_name: String, mission_index: int = 0) -> void:
     game_over = false
     campaign_complete = false
     campaign_mission = clampi(mission_index, 0, unlocked_mission) if mode_name == "MISSION" else 0
+    if mode_name == "MISSION":
+        _build_mission_setpiece(campaign_mission)
     spawn_timer = 0.0
     if is_instance_valid(hud):
         hud.message_label.text = ""
@@ -289,6 +376,7 @@ func start_next_mission() -> void:
     if campaign_mission >= CAMPAIGN_DATA.size() - 1:
         return
     campaign_mission += 1
+    _build_mission_setpiece(campaign_mission)
     wave = 0
     enemies_left = 0
     health = 100
