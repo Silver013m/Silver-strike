@@ -417,7 +417,7 @@ func _process_authoritative_shot(shooter_id: int, weapon_index: int, pitch: floa
     var ranges := [65.0, 42.0, 18.0]
     var damage := [34, 20, 14]
     var best_peer := -1
-    var best_distance := ranges[weapon_index] + 1.0
+    var best_distance: float = float(ranges[weapon_index]) + 1.0
     for target_id in player_roster.keys():
         if int(target_id) == shooter_id or get_team_for_peer(int(target_id)) == shooter_team:
             continue
@@ -439,7 +439,7 @@ func _process_authoritative_shot(shooter_id: int, weapon_index: int, pitch: floa
                 var shooter_node = game_node.get("player")
                 if shooter_node is CollisionObject3D:
                     ray_query.exclude = [shooter_node.get_rid()]
-                var obstruction := game_node.get_world_3d().direct_space_state.intersect_ray(ray_query)
+                var obstruction: Dictionary = game_node.get_world_3d().direct_space_state.intersect_ray(ray_query)
                 if not obstruction.is_empty():
                     continue
             best_distance = along
