@@ -20,6 +20,7 @@ var damage_flash_time := 0.0
 var health_bar: ProgressBar
 var pause_button: Button
 var mode_button: Button
+var view_button: Button
 var paused := false
 var menu_overlay: ColorRect
 var menu_panel: Panel
@@ -130,7 +131,11 @@ func setup(owner) -> void:
     pause_button.anchor_left = 1.0
     pause_button.anchor_right = 1.0
     pause_button.pressed.connect(_toggle_pause)
-    mode_button = _make_button("MODE", Vector2(-126, 18), Vector2(92, 44))
+    view_button = _make_button("VIEW 1P", Vector2(-252, 18), Vector2(88, 44))
+    view_button.anchor_left = 1.0
+    view_button.anchor_right = 1.0
+    view_button.pressed.connect(func(): game.player.toggle_view())
+    mode_button = _make_button("MODE", Vector2(-156, 18), Vector2(92, 44))
     mode_button.anchor_left = 1.0
     mode_button.anchor_right = 1.0
     mode_button.pressed.connect(_toggle_mode)
@@ -140,7 +145,7 @@ func setup(owner) -> void:
 func _layout_hud() -> void:
     if not is_instance_valid(root) or not is_instance_valid(status_label) or not is_instance_valid(health_bar) or not is_instance_valid(message_label):
         return
-    if not is_instance_valid(joystick) or not is_instance_valid(fire_button) or not is_instance_valid(reload_button) or not is_instance_valid(weapon_button) or not is_instance_valid(pause_button) or not is_instance_valid(mode_button):
+    if not is_instance_valid(joystick) or not is_instance_valid(fire_button) or not is_instance_valid(reload_button) or not is_instance_valid(weapon_button) or not is_instance_valid(pause_button) or not is_instance_valid(mode_button) or not is_instance_valid(view_button):
         return
     var viewport_size := get_viewport().get_visible_rect().size
     var scale_factor := clampf(minf(viewport_size.x / 960.0, viewport_size.y / 540.0), 0.72, 1.15)
@@ -170,10 +175,12 @@ func _layout_hud() -> void:
     reload_button.size = Vector2(108.0, 42.0) * scale_factor
     weapon_button.position = Vector2(-130.0, -102.0) * scale_factor
     weapon_button.size = Vector2(108.0, 42.0) * scale_factor
-    pause_button.position = Vector2(-56.0, 14.0) * scale_factor
+    pause_button.position = Vector2(-58.0, 14.0) * scale_factor
     pause_button.size = Vector2(42.0, 42.0) * scale_factor
-    mode_button.position = Vector2(-116.0, 14.0) * scale_factor
-    mode_button.size = Vector2(86.0, 42.0) * scale_factor
+    mode_button.position = Vector2(-156.0, 14.0) * scale_factor
+    mode_button.size = Vector2(92.0, 42.0) * scale_factor
+    view_button.position = Vector2(-252.0, 14.0) * scale_factor
+    view_button.size = Vector2(88.0, 42.0) * scale_factor
     if is_instance_valid(lan_score_label):
         lan_score_label.position = Vector2(-250.0 * scale_factor, 70.0 * scale_factor)
         lan_score_label.size = Vector2(232.0 * scale_factor, 160.0 * scale_factor)
@@ -292,6 +299,11 @@ func _toggle_pause() -> void:
     get_tree().paused = paused
     pause_button.text = "▶" if paused else "Ⅱ"
     message_label.text = "PAUSED — TAP PLAY" if paused else ""
+
+
+func set_view_mode_label(third_person: bool) -> void:
+    if is_instance_valid(view_button):
+        view_button.text = "VIEW 3P" if third_person else "VIEW 1P"
 
 func _toggle_mode() -> void:
     if paused:
