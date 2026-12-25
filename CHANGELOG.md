@@ -95,3 +95,11 @@ Validation: GitHub source review only. Godot parsing, runtime behavior, Android 
 - Saved the highest unlocked campaign stage in the local configuration file.
 - Final commander encounter marks the end of the six-stage campaign.
 - Source-level changes only; Godot parsing, gameplay, export and Android device testing remain pending.
+
+
+## v2.1 — Unlocked mission selection
+- Added a main-menu selector for choosing any previously unlocked campaign stage.
+- Locked stages cannot be selected before the preceding mission is cleared.
+- Campaign deployment now starts at the selected unlocked stage.
+- The existing saved campaign progress determines the selectable stage range.
+- Source-level review only; Godot runtime parsing, gameplay, Android export and device testing remain pending.
