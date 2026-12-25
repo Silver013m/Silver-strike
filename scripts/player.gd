@@ -210,6 +210,8 @@ func shoot() -> void:
     if is_instance_valid(shot_audio):
         shot_audio.play()
     game.hud.update_status()
+    if game.lan_session != null and multiplayer.multiplayer_peer != null:
+        game.lan_session.request_shot(weapon_index, pitch)
     var from := camera.global_position
     var shot_count := 6 if weapon_index == 2 else 1
     var hit_any := false
