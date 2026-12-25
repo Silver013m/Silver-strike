@@ -18,7 +18,7 @@ jobs:
         run: |
           mkdir -p assets/weapons/models assets/characters
           curl --retry 3 --retry-delay 2 -fL "https://models.codelove.in/library/q-fps-guns/rifle.glb" -o assets/weapons/models/rifle.glb
-          curl --retry 3 --retry-delay 2 -fL "https://models.codelove.in/library/q-fps-guns/smg.glb" -o assets/weapons/models/smg.glb
+          curl --retry 3 --retry-delay 2 -fL "https://models.codelove.in/library/q-fps-guns/p90.glb" -o assets/weapons/models/smg.glb
           curl --retry 3 --retry-delay 2 -fL "https://models.codelove.in/library/q-fps-guns/shotgun.glb" -o assets/weapons/models/shotgun.glb
           test -s assets/weapons/models/rifle.glb
           test -s assets/weapons/models/smg.glb
