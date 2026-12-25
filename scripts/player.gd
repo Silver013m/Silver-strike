@@ -156,6 +156,8 @@ func toggle_aim() -> void:
     aiming = not aiming
     if aiming:
         sprinting = false
+        if is_instance_valid(game.hud) and game.hud.has_method("set_sprint_label"):
+            game.hud.set_sprint_label(false)
     if is_instance_valid(game.hud) and game.hud.has_method("set_aim_label"):
         game.hud.set_aim_label(aiming)
 
@@ -404,6 +406,8 @@ func set_crouching(value: bool) -> void:
     crouching = value
     if crouching:
         sprinting = false
+        if is_instance_valid(game.hud) and game.hud.has_method("set_sprint_label"):
+            game.hud.set_sprint_label(false)
     if is_instance_valid(body_collision) and body_collision.shape is CapsuleShape3D:
         body_collision.shape.height = 1.28 if crouching else 1.8
         body_collision.position.y = -0.26 if crouching else 0.0
@@ -416,6 +420,8 @@ func set_crouching(value: bool) -> void:
 
 func set_sprinting(value: bool) -> void:
     sprinting = value and not crouching and not aiming
+    if is_instance_valid(game.hud) and game.hud.has_method("set_sprint_label"):
+        game.hud.set_sprint_label(sprinting)
 
 func request_jump() -> void:
     jump_requested = true
