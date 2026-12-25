@@ -608,7 +608,7 @@ func _start_lan_match() -> void:
     game_over = false
     campaign_complete = false
     spawn_timer = 0.0
-    var team := lan_session.get_team_for_peer(lan_session.local_player_id)
+    var team: int = int(lan_session.call("get_team_for_peer", int(lan_session.get("local_player_id"))))
     if is_instance_valid(player):
         var local_visual: Node = player.get("third_person_visual")
         if is_instance_valid(local_visual) and local_visual.has_method("set_team"):
