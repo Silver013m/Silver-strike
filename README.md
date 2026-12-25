@@ -174,3 +174,14 @@ The source files are being transferred from the v1.7 archive. Audio assets are n
 - Starting the match closes the lobby on all peers, enters LAN match mode, and deploys Blue and Red players at opposite ends of the arena.
 - **Still incomplete:** match timer/score limit, match-end and victory screen, polished live scoreboard, respawn protection, authoritative movement and ammo/reload, and obstacle line-of-sight are not implemented.
 - Source-level update only. Godot parsing/runtime, LAN multi-device connectivity, Android export, and phone testing remain pending.
+
+
+## v3.0 — LAN team match completion pass
+- Added a live team scoreboard with per-player eliminations, health, team totals, and a match countdown.
+- Added a five-minute match timer and a 15-point team score limit. The host ends the match and broadcasts the winner or a draw.
+- Added delayed respawns after elimination and a short spawn-protection window.
+- Added host-side movement bounds/speed checks and host-side per-weapon ammunition, reserve-ammo, fire cooldown, and reload timing.
+- Added obstacle line-of-sight checks to the host-side hit validation and retained friendly-fire prevention.
+- Added a match result screen with team totals and a return-to-menu action.
+- LAN rooms still use the same Wi-Fi network or hotspot, UDP port 24560, and manually entered host IP. Supported room sizes remain 2/4/6/8 players.
+- **Validation boundary:** these are source-code implementations only. Godot parsing/runtime, real multi-device LAN play, Android export/APK generation, and phone testing have not been completed. Movement is client-predicted with host-side bounds/speed validation; this is not a certified anti-cheat system.
