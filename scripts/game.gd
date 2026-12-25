@@ -590,6 +590,8 @@ func _start_lan_match() -> void:
     campaign_complete = false
     spawn_timer = 0.0
     var team := lan_session.get_team_for_peer(lan_session.local_player_id)
+    if is_instance_valid(player) and is_instance_valid(player.third_person_visual) and player.third_person_visual.has_method("set_team"):
+        player.third_person_visual.set_team(team)
     var side := 1.0 if team == 0 else -1.0
     var lane := float((lan_session.local_player_id % 3) - 1) * 1.8
     player.global_position = Vector3(lane, 1.0, side * 11.0)
