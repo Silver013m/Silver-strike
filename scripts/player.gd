@@ -41,6 +41,10 @@ var weapon_base_position := Vector3(0.0, 0.0, 0.0)
 var weapon_bob_time := 0.0
 var recoil_offset := 0.0
 var is_moving := false
+var weapon_kick := 0.0
+var camera_kick := 0.0
+var reload_animation := 0.0
+var reload_duration := 1.5
 
 func _ready() -> void:
     game = get_parent()
@@ -211,17 +215,27 @@ func _unhandled_input(event: InputEvent) -> void:
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _process(delta: float) -> void:
-    var moving_now := move_input.length() > 0.12
-    if moving_now:
-        weapon_bob_time += delta * 9.0
+    if is_moving:
+        weapon_bob_time += delta * 9.2
     else:
         weapon_bob_time = lerpf(weapon_bob_time, 0.0, minf(1.0, delta * 5.0))
-    var bob_x := sin(weapon_bob_time * 0.5) * 0.012 if moving_now else 0.0
-    var bob_y := absf(cos(weapon_bob_time)) * 0.014 if moving_now else 0.0
-    recoil_offset = move_toward(recoil_offset, 0.0, delta * 0.42)
+    var bob_x := sin(weapon_bob_time * 0.5) * 0.014 if is_moving else 0.0
+    var bob_y := absf(cos(weapon_bob_time)) * 0.018 if is_moving else 0.0
+    recoil_offset = move_toward(recoil_offset, 0.0, delta * 0.62)
+    weapon_kick = move_toward(weapon_kick, 0.0, delta * 2.8)
+    camera_kick = move_toward(camera_kick, 0.0, delta * 1.7)
+    if reloading:
+        reload_animation = minf(1.0, reload_animation + delta / maxf(reload_duration, 0.1))
+    else:
+        reload_animation = move_toward(reload_animation, 0.0, delta * 4.5)
+    var reload_curve := sin(reload_animation * PI)
     if is_instance_valid(weapon_root):
-        weapon_root.position = weapon_base_position + Vector3(bob_x, bob_y, recoil_offset)
-        weapon_root.rotation.x = lerpf(weapon_root.rotation.x, 0.0, minf(1.0, delta * 12.0))
+        weapon_root.position = weapon_base_position + Vector3(bob_x, bob_y - reload_curve * 0.105, recoil_offset)
+        weapon_root.rotation.x = -weapon_kick + reload_curve * 0.38
+        weapon_root.rotation.y = sin(weapon_bob_time * 0.5) * 0.012 if is_moving else 0.0
+        weapon_root.rotation.z = -bob_x * 0.8
+    if is_instance_valid(camera):
+        camera.rotation.x = pitch + camera_kick
 
 func _physics_process(delta: float) -> void:
     if game.game_over or (game.game_mode == "LAN TEAM MATCH" and game.health <= 0):
@@ -279,33 +293,88 @@ func shoot() -> void:
     flash_time = 0.055
     muzzle_flash.visible = true
     muzzle_light.visible = true
-    recoil_offset = 0.12
-    weapon_root.rotation.x = -0.055
+    recoil_offset = 0.105 if weapon_index != 2 else 0.17
+    weapon_kick = 0.075 if weapon_index == 0 else (0.045 if weapon_index == 1 else 0.16)
+    camera_kick = minf(camera_kick + (0.012 if weapon_index != 2 else 0.032), 0.12)
     if is_instance_valid(shot_audio):
+        shot_audio.pitch_scale = randf_range(0.96, 1.04) if weapon_index == 0 else randf_range(1.04, 1.12)
         shot_audio.play()
     game.hud.update_status()
     if game.lan_session != null and multiplayer.multiplayer_peer != null:
         game.lan_session.request_shot(weapon_index, pitch)
     var from := camera.global_position
-    var shot_count := 6 if weapon_index == 2 else 1
+    var shot_count := 8 if weapon_index == 2 else 1
     var hit_any := false
     for pellet in range(shot_count):
         var direction := -camera.global_transform.basis.z
-        if weapon_index == 1:
-            direction = (direction + camera.global_transform.basis.x * randf_range(-0.012, 0.012) + camera.global_transform.basis.y * randf_range(-0.012, 0.012)).normalized()
-        elif weapon_index == 2:
-            direction = (direction + camera.global_transform.basis.x * randf_range(-0.075, 0.075) + camera.global_transform.basis.y * randf_range(-0.075, 0.075)).normalized()
+        var spread := float(weapon_data.get("spread", 0.0))
+        if spread > 0.0:
+            direction = (direction + camera.global_transform.basis.x * randf_range(-spread, spread) + camera.global_transform.basis.y * randf_range(-spread, spread)).normalized()
         var to := from + direction * float(weapon_data["range"])
         var query := PhysicsRayQueryParameters3D.create(from, to)
         query.exclude = [self]
         var hit := get_world_3d().direct_space_state.intersect_ray(query)
-        if hit and hit.collider.has_method("take_damage"):
-            hit.collider.take_damage(int(weapon_data["damage"]))
-            hit_any = true
+        if hit:
+            if hit.collider.has_method("take_damage"):
+                var hit_distance := from.distance_to(hit.position)
+                var falloff := clampf(1.0 - maxf(0.0, hit_distance - 18.0) * 0.006, 0.68, 1.0)
+                hit.collider.take_damage(maxi(1, int(round(float(weapon_data["damage"]) * falloff))))
+                hit_any = true
+            else:
+                _spawn_bullet_impact(hit.position, hit.normal)
     if hit_any:
         game.hud.show_hitmarker()
     pitch = clampf(pitch + 0.008, -1.35, 1.35)
     camera.rotation.x = pitch
+
+
+func _spawn_brass_casing() -> void:
+    var casing := MeshInstance3D.new()
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = 0.018
+    mesh.bottom_radius = 0.018
+    mesh.height = 0.075
+    casing.mesh = mesh
+    var material := StandardMaterial3D.new()
+    material.albedo_color = Color(0.72, 0.48, 0.16)
+    material.metallic = 0.78
+    material.roughness = 0.28
+    casing.material_override = material
+    game.add_child(casing)
+    casing.global_position = camera.global_position + camera.global_transform.basis.x * 0.22 + camera.global_transform.basis.y * -0.16 + camera.global_transform.basis.z * 0.48
+    casing.global_rotation = camera.global_rotation
+    var side := camera.global_transform.basis.x
+    var destination := casing.global_position + side * randf_range(0.55, 0.85) + Vector3(0.0, -0.75, 0.0) + camera.global_transform.basis.z * 0.35
+    var tween := create_tween()
+    tween.set_parallel(true)
+    tween.tween_property(casing, "global_position", destination, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+    tween.tween_property(casing, "rotation", casing.rotation + Vector3(5.0, 7.0, 4.0), 0.42)
+    tween.chain().tween_callback(casing.queue_free)
+
+func _spawn_bullet_impact(world_position: Vector3, normal: Vector3) -> void:
+    var spark := MeshInstance3D.new()
+    var sphere := SphereMesh.new()
+    sphere.radius = 0.035
+    sphere.height = 0.07
+    spark.mesh = sphere
+    var material := StandardMaterial3D.new()
+    material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    material.albedo_color = Color(1.0, 0.62, 0.22)
+    material.emission_enabled = true
+    material.emission = Color(1.0, 0.34, 0.07)
+    spark.material_override = material
+    game.add_child(spark)
+    spark.global_position = world_position + normal * 0.025
+    var light := OmniLight3D.new()
+    light.light_color = Color(1.0, 0.42, 0.12)
+    light.light_energy = 0.8
+    light.omni_range = 1.2
+    spark.add_child(light)
+    var tween := create_tween()
+    tween.set_parallel(true)
+    tween.tween_property(spark, "scale", Vector3(0.15, 0.15, 0.15), 0.12)
+    tween.tween_property(material, "albedo_color:a", 0.0, 0.12)
+    tween.chain().tween_callback(spark.queue_free)
 
 func start_reload() -> void:
     if reloading or ammo == max_ammo or reserve_ammo <= 0:
@@ -314,8 +383,11 @@ func start_reload() -> void:
         game.lan_session.request_reload(weapon_index)
     reloading = true
     reload_time = float(weapons[weapon_index]["reload"])
+    reload_duration = reload_time
+    reload_animation = 0.0
     game.hud.set_message("RELOADING")
     if is_instance_valid(reload_audio):
+        reload_audio.pitch_scale = randf_range(0.94, 1.06)
         reload_audio.play()
 
 func apply_authoritative_ammo(ammo_list: Array, reserve_list: Array, reload_pending: bool) -> void:
