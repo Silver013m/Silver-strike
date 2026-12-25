@@ -117,3 +117,8 @@ Enemy movement now includes local separation steering and role-based preferred e
 
 ## Current GitHub mirror note
 The source files are being transferred from the v1.7 archive. Audio assets are not yet mirrored in this repository. This repository is source code only, not a prebuilt APK.
+
+## v2.2 — Campaign environment pass
+- Each of the six campaign stages now applies its own procedural arena setpiece and lighting palette.
+- Mission props are built from lightweight primitive geometry, keeping the prototype self-contained and offline.
+- Godot editor/runtime validation and Android device testing are still required.
