@@ -4,6 +4,7 @@ class_name SilverStrikeLAN
 signal session_changed(active: bool, is_host: bool)
 signal roster_changed(roster: Dictionary)
 signal connection_status(message: String)
+signal remote_player_state(peer_id: int, position: Vector3, yaw: float)
 
 const DEFAULT_PORT := 24560
 const PLAYER_CAPACITIES := [2, 4, 6, 8]
@@ -149,8 +150,6 @@ func choose_team(team: int) -> void:
     else:
         request_team.rpc_id(1, team)
 
-
-signal remote_player_state(peer_id: int, position: Vector3, yaw: float)
 
 func publish_player_state(world_position: Vector3, yaw: float) -> void:
     if multiplayer.multiplayer_peer == null:
