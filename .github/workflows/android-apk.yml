@@ -38,64 +38,43 @@ jobs:
             "platform-tools" \
             "platforms;android-33" \
             "build-tools;33.0.2" \
-            "cmdline-tools;latest" \
-            "cmake;3.10.2.4988404" \
             "ndk;23.2.8568313"
-          echo "Installed Android SDK packages:"
-          sdkmanager --sdk_root="$ANDROID_HOME" --list_installed
-          echo "Build tools directories:"
-          ls -la "$ANDROID_HOME/build-tools"
-          echo "NDK directories:"
-          ls -la "$ANDROID_HOME/ndk"
+          test -x "$ANDROID_HOME/build-tools/33.0.2/apksigner"
+          test -f "$ANDROID_HOME/platforms/android-33/android.jar"
+          test -d "$ANDROID_HOME/ndk/23.2.8568313"
+          echo "Android SDK verified at $ANDROID_HOME"
 
-      - name: Download Godot Android export templates
+      - name: Install Godot 4.3 and Android export templates
         run: |
-          mkdir -p build/godot-templates
-          curl -fL "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz" -o build/templates.tpz
-          unzip -q build/templates.tpz -d build/template-unpack
-          cp -a build/template-unpack/templates/. build/godot-templates/
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
+          curl -fL "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          sudo install -m 0755 /tmp/godot/Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
+          curl -fL "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz" -o /tmp/godot-templates.tpz
+          unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates
+          cp -a /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
+          godot --version
 
-      - name: Prepare build directory
-        run: mkdir -p build
+      - name: Configure Godot Android export
+        run: |
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+          cat "$HOME/.config/godot/editor_settings-4.tres"
 
       - name: Import and build Android APK
         run: |
-          docker run --rm \
-            -v "$GITHUB_WORKSPACE:/project" \
-            -v "$GITHUB_WORKSPACE/build/godot-templates:/godot-templates:ro" \
-            -v "$ANDROID_HOME:/android-sdk:ro" \
-            -w /project \
-            -e ANDROID_HOME=/android-sdk \
-            -e ANDROID_SDK_ROOT=/android-sdk \
-            barichello/godot-ci:4.3 \
-            bash -lc '
-              set -euo pipefail
-              TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/4.3.stable"
-              mkdir -p "$TEMPLATE_DIR" "$HOME/.config/godot"
-              cp -a /godot-templates/. "$TEMPLATE_DIR/"
-              JAVA_BIN="$(command -v java)"
-              test -n "$JAVA_BIN"
-              JAVA_HOME_DETECTED="$(dirname "$(dirname "$(readlink -f "$JAVA_BIN")")")"
-              printf "%s\n" "[gd_resource type=\"EditorSettings\" format=3]" "[resource]" "export/android/android_sdk_path = \"/android-sdk\"" "export/android/java_sdk_path = \"$JAVA_HOME_DETECTED\"" > "$HOME/.config/godot/editor_settings-4.tres"
-              echo "Using Java: $JAVA_HOME_DETECTED"
-              echo "Godot editor settings:"
-              cat "$HOME/.config/godot/editor_settings-4.tres"
-              echo "Android SDK build tools:"
-              ls -la /android-sdk/build-tools
-              echo "Android SDK NDK:"
-              ls -la /android-sdk/ndk
-              test -x /android-sdk/build-tools/33.0.2/apksigner
-              test -x /android-sdk/platform-tools/adb
-              test -d /android-sdk/ndk/23.2.8568313
-              test -d /android-sdk/cmake/3.10.2.4988404
-              godot --headless --editor --path /project --quit --verbose
-              godot --headless --path /project --export-debug "Android" /project/build/SILVER-STRIKE.apk --verbose
-              test -s /project/build/SILVER-STRIKE.apk
-            '
+          godot --headless --editor --path "$GITHUB_WORKSPACE" --quit
+          godot --headless --path "$GITHUB_WORKSPACE" --export-debug "Android" "$GITHUB_WORKSPACE/build/SILVER-STRIKE.apk"
+          test -s build/SILVER-STRIKE.apk
 
       - name: Verify APK
         run: |
-          test -s build/SILVER-STRIKE.apk
           file build/SILVER-STRIKE.apk
           ls -lh build/SILVER-STRIKE.apk
 
