@@ -116,6 +116,8 @@ func toggle_view() -> void:
         camera.fov = 82.0
         game.hud.set_message("FIRST PERSON")
     camera.rotation.x = pitch
+    if is_instance_valid(game.hud) and game.hud.has_method("set_view_mode_label"):
+        game.hud.set_view_mode_label(third_person_enabled)
 
 func _make_first_person_arms() -> void:
     first_person_arms = Node3D.new()
