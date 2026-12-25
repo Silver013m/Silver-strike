@@ -272,7 +272,7 @@ func _ready() -> void:
     soldier_visual.name = "DetailedEnemySoldier"
     soldier_visual.set_script(load("res://scripts/lan_avatar.gd"))
     add_child(soldier_visual)
-    soldier_visual.set_team(1)
+    soldier_visual.call_deferred("set_team", 1)
 
 func _make_limb(pos: Vector3, size: Vector3, material: Material) -> Node3D:
     var pivot := Node3D.new()
