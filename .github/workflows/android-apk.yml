@@ -31,10 +31,23 @@ jobs:
         with:
           packages: platform-tools
 
-      - name: Install Android SDK components
+      - name: Install Android SDK components required by Godot 4.3
         run: |
           yes | sdkmanager --licenses
-          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" "build-tools;33.0.2"
+          sdkmanager --sdk_root="$ANDROID_HOME" \
+            "platform-tools" \
+            "platforms;android-34" \
+            "build-tools;34.0.0" \
+            "build-tools;33.0.2" \
+            "cmdline-tools;latest" \
+            "cmake;3.10.2.4988404" \
+            "ndk;23.2.8568313"
+          echo "Installed Android SDK packages:"
+          sdkmanager --sdk_root="$ANDROID_HOME" --list_installed
+          echo "Build tools directories:"
+          ls -la "$ANDROID_HOME/build-tools"
+          echo "NDK directories:"
+          ls -la "$ANDROID_HOME/ndk"
 
       - name: Download Godot Android export templates
         run: |
@@ -68,9 +81,16 @@ jobs:
               echo "Using Java: $JAVA_HOME_DETECTED"
               echo "Godot editor settings:"
               cat "$HOME/.config/godot/editor_settings-4.tres"
-              test -d /android-sdk/build-tools/33.0.2
-              godot --headless --editor --path /project --quit
-              godot --headless --path /project --export-debug "Android" /project/build/SILVER-STRIKE.apk
+              echo "Android SDK build tools:"
+              ls -la /android-sdk/build-tools
+              echo "Android SDK NDK:"
+              ls -la /android-sdk/ndk
+              test -x /android-sdk/build-tools/34.0.0/apksigner
+              test -x /android-sdk/platform-tools/adb
+              test -d /android-sdk/ndk/23.2.8568313
+              test -d /android-sdk/cmake/3.10.2.4988404
+              godot --headless --editor --path /project --quit --verbose
+              godot --headless --path /project --export-debug "Android" /project/build/SILVER-STRIKE.apk --verbose
               test -s /project/build/SILVER-STRIKE.apk
             '
 
