@@ -25,6 +25,8 @@ var menu_overlay: ColorRect
 var menu_panel: Panel
 var selected_mode := "SURVIVAL"
 var result_overlay: ColorRect
+var selected_mission := 0
+var mission_choice_label: Label
 
 func setup(owner) -> void:
     process_mode = Node.PROCESS_MODE_ALWAYS
@@ -380,9 +382,9 @@ func show_main_menu() -> void:
     menu_panel.anchor_right = 0.5
     menu_panel.anchor_bottom = 0.5
     menu_panel.offset_left = -210
-    menu_panel.offset_top = -190
+    menu_panel.offset_top = -210
     menu_panel.offset_right = 210
-    menu_panel.offset_bottom = 190
+    menu_panel.offset_bottom = 210
     var panel_style := StyleBoxFlat.new()
     panel_style.bg_color = Color(0.055, 0.075, 0.095, 0.98)
     panel_style.border_color = Color(0.72, 0.55, 0.28, 0.9)
@@ -409,17 +411,35 @@ func show_main_menu() -> void:
     subtitle.add_theme_color_override("font_color", Color(0.83, 0.62, 0.31))
     menu_panel.add_child(subtitle)
 
-    var survival := _make_button("SURVIVAL MODE", Vector2(55, 132), Vector2(310, 48))
+    var survival := _make_button("SURVIVAL MODE", Vector2(55, 112), Vector2(310, 46))
     root.remove_child(survival)
     survival.pressed.connect(func(): _select_menu_mode("SURVIVAL"))
     menu_panel.add_child(survival)
 
-    var mission := _make_button("CAMPAIGN MISSION", Vector2(55, 190), Vector2(310, 48))
+    var mission := _make_button("CAMPAIGN MISSION", Vector2(55, 166), Vector2(310, 46))
     root.remove_child(mission)
     mission.pressed.connect(func(): _select_menu_mode("MISSION"))
     menu_panel.add_child(mission)
 
-    var deploy := _make_button("DEPLOY", Vector2(55, 264), Vector2(310, 58))
+    mission_choice_label = Label.new()
+    mission_choice_label.position = Vector2(38, 224)
+    mission_choice_label.size = Vector2(344, 28)
+    mission_choice_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    mission_choice_label.add_theme_font_size_override("font_size", 14)
+    mission_choice_label.add_theme_color_override("font_color", Color(0.88, 0.91, 0.94))
+    menu_panel.add_child(mission_choice_label)
+
+    var previous := _make_button("‹", Vector2(92, 260), Vector2(64, 42))
+    root.remove_child(previous)
+    previous.pressed.connect(func(): _change_selected_mission(-1))
+    menu_panel.add_child(previous)
+
+    var next := _make_button("›", Vector2(264, 260), Vector2(64, 42))
+    root.remove_child(next)
+    next.pressed.connect(func(): _change_selected_mission(1))
+    menu_panel.add_child(next)
+
+    var deploy := _make_button("DEPLOY", Vector2(55, 318), Vector2(310, 54))
     root.remove_child(deploy)
     deploy.add_theme_color_override("font_color", Color(1.0, 0.82, 0.48))
     deploy.add_theme_font_size_override("font_size", 22)
@@ -428,21 +448,37 @@ func show_main_menu() -> void:
 
     var best := Label.new()
     best.text = "BEST SCORE  %06d   |   CAMPAIGN %02d/06" % [game.best_score, maxi(1, game.unlocked_mission + 1)]
-    best.position = Vector2(20, 338)
+    best.position = Vector2(20, 384)
     best.size = Vector2(380, 24)
     best.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     best.add_theme_font_size_override("font_size", 12)
     best.add_theme_color_override("font_color", Color(0.65, 0.72, 0.78))
     menu_panel.add_child(best)
+    selected_mission = clampi(game.campaign_mission, 0, game.unlocked_mission)
+    _refresh_mission_choice()
+
+func _refresh_mission_choice() -> void:
+    if not is_instance_valid(mission_choice_label):
+        return
+    var mission_data: Dictionary = game.CAMPAIGN_DATA[selected_mission]
+    mission_choice_label.text = "STAGE %02d/06  •  %s" % [selected_mission + 1, mission_data["title"]]
+    mission_choice_label.visible = selected_mode == "MISSION"
+
+func _change_selected_mission(direction: int) -> void:
+    if selected_mode != "MISSION":
+        _select_menu_mode("MISSION")
+    selected_mission = clampi(selected_mission + direction, 0, game.unlocked_mission)
+    _refresh_mission_choice()
 
 func _select_menu_mode(mode_name: String) -> void:
     selected_mode = mode_name
+    _refresh_mission_choice()
     set_message("SELECTED: " + mode_name)
 
 func _deploy_from_menu() -> void:
     if is_instance_valid(menu_overlay):
         menu_overlay.queue_free()
     game.game_over = false
-    game.set_mode(selected_mode)
+    game.set_mode(selected_mode, selected_mission)
     mode_button.text = selected_mode
     update_status()
