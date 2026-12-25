@@ -126,3 +126,12 @@ Validation: GitHub source review only. Godot parsing, runtime behavior, Android 
 - Ranged units try to hold a medium distance and strafe instead of rushing directly into melee.
 - Wave spawning now mixes ranged units with standard enemies and flankers.
 - Source-level changes only; Godot parsing, live combat, Android export and device testing remain pending.
+
+
+## v2.7 — LAN remote player movement preview
+- Added a lightweight remote-player avatar with Blue/Red team coloring.
+- Added periodic player position and yaw updates over the existing ENet session.
+- The host relays connected clients' position updates to the room; disconnected players are removed from the remote-avatar view.
+- Position values are bounded to the arena area before the host relays them.
+- **Scope:** this is an early movement-visualization layer only. It does not yet provide authoritative movement validation, player-versus-player shooting/damage, match scoring, respawns, or match completion. The Start Match control remains disabled.
+- Godot parsing/runtime, LAN multi-device testing, Android export, and device testing remain pending.
