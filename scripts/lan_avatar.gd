@@ -43,7 +43,7 @@ func _add_capsule(parent: Node3D, radius: float, height: float, pos: Vector3, ma
     var mesh_instance := MeshInstance3D.new()
     var mesh := CapsuleMesh.new()
     mesh.radius = radius
-    mesh.height = height
+    mesh.height = maxf(height, radius * 2.05)
     mesh_instance.mesh = mesh
     mesh_instance.position = pos
     mesh_instance.material_override = material
