@@ -431,4 +431,4 @@ func _on_lan_roster_changed(roster: Dictionary) -> void:
         if peer_id == lan_session.local_player_id:
             continue
         if remote_avatars.has(peer_id) and is_instance_valid(remote_avatars[peer_id]):
-            remote_avatars[peer_id].set("team", int(roster[peer_id].get("team", 0)))
+            remote_avatars[peer_id].set_team(int(roster[peer_id].get("team", 0)))
