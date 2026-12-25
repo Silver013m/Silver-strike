@@ -55,6 +55,7 @@ func _ready() -> void:
     camera.fov = 82.0
     camera.current = true
     add_child(camera)
+    _make_first_person_arms()
     _make_weapon()
     _apply_weapon_stats(false)
     shot_audio = AudioStreamPlayer.new()
@@ -67,6 +68,43 @@ func _ready() -> void:
     add_child(reload_audio)
     if not OS.has_feature("mobile"):
         Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+var first_person_arms: Node3D
+
+func _make_first_person_arms() -> void:
+    first_person_arms = Node3D.new()
+    first_person_arms.name = "FirstPersonArms"
+    first_person_arms.position = Vector3(0.0, -0.43, -0.66)
+    camera.add_child(first_person_arms)
+
+    # The CC0 GLB is stored as base64 text so it can be bundled in the APK
+    # without relying on an online download or editor-side import cache.
+    var asset_path := "res://assets/characters/arms.glb.base64"
+    if not FileAccess.file_exists(asset_path):
+        push_warning("First-person arms asset is missing.")
+        return
+
+    var encoded := FileAccess.get_file_as_string(asset_path).strip_edges()
+    var glb_bytes := Marshalls.base64_to_raw(encoded)
+    if glb_bytes.is_empty():
+        push_warning("First-person arms asset could not be decoded.")
+        return
+
+    var gltf := GLTFDocument.new()
+    var state := GLTFState.new()
+    var parse_error := gltf.append_from_buffer(glb_bytes, "", state)
+    if parse_error != OK:
+        push_warning("First-person arms GLB parse failed: %s" % parse_error)
+        return
+
+    var arms_model := gltf.generate_scene(state)
+    if arms_model == null:
+        push_warning("First-person arms scene could not be generated.")
+        return
+
+    arms_model.name = "WRAD_Arms_Rig"
+    arms_model.scale = Vector3.ONE * 0.75
+    first_person_arms.add_child(arms_model)
 
 var weapon_model_holder: Node3D
 
