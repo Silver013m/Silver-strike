@@ -301,7 +301,7 @@ func _input(event: InputEvent) -> void:
     if event is InputEventScreenTouch:
         if event.pressed:
             var screen_width := get_viewport().get_visible_rect().size.x
-            if event.position.x > screen_width * 0.34 and event.position.x < screen_width * 0.80:
+            if event.position.x > screen_width * 0.34 and event.position.x < screen_width * 0.70:
                 look_touch = event.index
                 look_last = event.position
         elif event.index == look_touch:
