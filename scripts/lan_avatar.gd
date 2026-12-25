@@ -1,10 +1,6 @@
 extends Node3D
 
-var team := 0:
-    set(value):
-        team = value
-        _apply_team_color()
-
+var team := 0
 var body_mesh: MeshInstance3D
 
 func _ready() -> void:
@@ -22,6 +18,10 @@ func _ready() -> void:
     marker.mesh = marker_mesh
     marker.position = Vector3(0, 1.72, 0)
     add_child(marker)
+    _apply_team_color()
+
+func set_team(value: int) -> void:
+    team = value
     _apply_team_color()
 
 func _apply_team_color() -> void:
