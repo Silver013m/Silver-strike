@@ -492,9 +492,9 @@ func _finish_match(reason: String) -> void:
 
 @rpc("authority", "call_local", "reliable")
 func finish_match(winner_team: int, reason: String) -> void:
+    # This RPC runs on every peer. Only the host may call authority-only sync RPCs.
     match_active = false
     match_finished.emit(winner_team, reason)
-    sync_match_state.rpc(_make_match_state())
 
 @rpc("authority", "call_local", "reliable")
 func sync_match_state(state: Dictionary) -> void:
