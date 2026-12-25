@@ -20,6 +20,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK components
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" "build-tools;33.0.2"
+
       - name: Download Godot Android export templates
         run: |
           mkdir -p build/godot-templates
@@ -32,28 +46,27 @@ jobs:
 
       - name: Import and build Android APK
         run: |
-          set -o pipefail
           docker run --rm \
             -v "$GITHUB_WORKSPACE:/project" \
             -v "$GITHUB_WORKSPACE/build/godot-templates:/godot-templates:ro" \
+            -v "$ANDROID_HOME:/android-sdk:ro" \
             -w /project \
+            -e ANDROID_HOME=/android-sdk \
+            -e ANDROID_SDK_ROOT=/android-sdk \
             barichello/godot-ci:4.3 \
             bash -lc '
               set -euo pipefail
               TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/4.3.stable"
-              mkdir -p "$TEMPLATE_DIR"
+              mkdir -p "$TEMPLATE_DIR" "$HOME/.config/godot"
               cp -a /godot-templates/. "$TEMPLATE_DIR/"
-              echo "=== Android toolchain diagnostics ==="
-              echo "ANDROID_HOME=${ANDROID_HOME:-unset}"
-              echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-unset}"
-              echo "JAVA_HOME=${JAVA_HOME:-unset}"
-              command -v java || true
-              java -version || true
-              command -v sdkmanager || true
-              find /opt /usr /root -type f -name sdkmanager 2>/dev/null | head -20 || true
-              find /opt /usr /root -type d -name "build-tools" 2>/dev/null | head -20 || true
+              cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+[resource]
+export/android/android_sdk_path = "/android-sdk"
+export/android/java_sdk_path = "/usr"
+EOF
+              ls -la /android-sdk/build-tools
               godot --headless --editor --path /project --quit
-              godot --headless --verbose --path /project --export-debug "Android" /project/build/SILVER-STRIKE.apk
+              godot --headless --path /project --export-debug "Android" /project/build/SILVER-STRIKE.apk
             '
 
       - name: Verify APK
