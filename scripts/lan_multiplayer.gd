@@ -145,6 +145,8 @@ func leave_match() -> void:
     player_health.clear()
     player_scores.clear()
     shot_cooldowns.clear()
+    player_ammo.clear()
+    reload_finish_times.clear()
     movement_times.clear()
     respawn_timers.clear()
     spawn_protection.clear()
@@ -267,7 +269,7 @@ func request_player_state(world_position: Vector3, yaw: float) -> void:
     if not multiplayer.is_server():
         return
     var sender := multiplayer.get_remote_sender_id()
-    if not player_roster.has(sender):
+    if not player_roster.has(sender) or (match_active and int(player_health.get(sender, 100)) <= 0):
         return
     var safe_position := Vector3(
         clampf(world_position.x, -15.0, 15.0),
