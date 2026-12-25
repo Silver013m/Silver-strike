@@ -33,6 +33,7 @@ var separation_strength := 1.35
 var preferred_distance := 1.35
 var ranged_warning: MeshInstance3D
 var flank_side := 1.0
+var hit_reaction := 0.0
 
 const BODY_COLOR := Color(0.16, 0.21, 0.19)
 const HEAD_COLOR := Color(0.34, 0.36, 0.34)
@@ -101,6 +102,98 @@ func _ready() -> void:
     right_arm = _make_limb(Vector3(0.47, 0.35, -0.02), Vector3(0.16, 0.52, 0.17), vest_mat)
     left_leg = _make_limb(Vector3(-0.19, -0.67, 0.0), Vector3(0.2, 0.55, 0.22), body_material)
     right_leg = _make_limb(Vector3(0.19, -0.67, 0.0), Vector3(0.2, 0.55, 0.22), body_material)
+
+    # Tactical helmet, face shield, shoulder plates, belt and rear pack.
+    var helmet := MeshInstance3D.new()
+    var helmet_mesh := SphereMesh.new()
+    helmet_mesh.radius = 0.25
+    helmet_mesh.height = 0.34
+    helmet.mesh = helmet_mesh
+    helmet.position = Vector3(0, 1.08, 0.015)
+    var helmet_mat := StandardMaterial3D.new()
+    helmet_mat.albedo_color = Color(0.055, 0.07, 0.075)
+    helmet_mat.metallic = 0.24
+    helmet_mat.roughness = 0.58
+    helmet.material_override = helmet_mat
+    add_child(helmet)
+
+    var visor := MeshInstance3D.new()
+    var visor_mesh := BoxMesh.new()
+    visor_mesh.size = Vector3(0.30, 0.09, 0.045)
+    visor.mesh = visor_mesh
+    visor.position = Vector3(0, 0.96, -0.205)
+    var visor_mat := StandardMaterial3D.new()
+    visor_mat.albedo_color = Color(0.035, 0.075, 0.09)
+    visor_mat.metallic = 0.58
+    visor_mat.roughness = 0.22
+    visor.material_override = visor_mat
+    add_child(visor)
+
+    var backpack := MeshInstance3D.new()
+    var pack_mesh := BoxMesh.new()
+    pack_mesh.size = Vector3(0.42, 0.50, 0.22)
+    backpack.mesh = pack_mesh
+    backpack.position = Vector3(0, 0.10, 0.28)
+    backpack.material_override = vest_mat
+    add_child(backpack)
+
+    var belt := MeshInstance3D.new()
+    var belt_mesh := BoxMesh.new()
+    belt_mesh.size = Vector3(0.62, 0.12, 0.34)
+    belt.mesh = belt_mesh
+    belt.position = Vector3(0, -0.37, 0)
+    belt.material_override = vest_mat
+    add_child(belt)
+
+    for side in [-1.0, 1.0]:
+        var shoulder := MeshInstance3D.new()
+        var shoulder_mesh := SphereMesh.new()
+        shoulder_mesh.radius = 0.20
+        shoulder_mesh.height = 0.25
+        shoulder.mesh = shoulder_mesh
+        shoulder.position = Vector3(side * 0.43, 0.43, 0)
+        shoulder.material_override = vest_mat
+        add_child(shoulder)
+        var knee := MeshInstance3D.new()
+        var knee_mesh := BoxMesh.new()
+        knee_mesh.size = Vector3(0.24, 0.16, 0.12)
+        knee.mesh = knee_mesh
+        knee.position = Vector3(side * 0.19, -0.72, -0.12)
+        knee.material_override = vest_mat
+        add_child(knee)
+        var boot := MeshInstance3D.new()
+        var boot_mesh := BoxMesh.new()
+        boot_mesh.size = Vector3(0.23, 0.16, 0.34)
+        boot.mesh = boot_mesh
+        boot.position = Vector3(side * 0.19, -0.94, -0.07)
+        boot.material_override = vest_mat
+        add_child(boot)
+
+    if is_ranged:
+        var rifle := Node3D.new()
+        rifle.position = Vector3(0.38, 0.22, -0.25)
+        add_child(rifle)
+        var rifle_body := MeshInstance3D.new()
+        var rifle_mesh := BoxMesh.new()
+        rifle_mesh.size = Vector3(0.12, 0.11, 0.58)
+        rifle_body.mesh = rifle_mesh
+        var rifle_mat := StandardMaterial3D.new()
+        rifle_mat.albedo_color = Color(0.045, 0.055, 0.06)
+        rifle_mat.metallic = 0.72
+        rifle_mat.roughness = 0.3
+        rifle_body.material_override = rifle_mat
+        rifle.add_child(rifle_body)
+        var barrel := MeshInstance3D.new()
+        var barrel_mesh := CylinderMesh.new()
+        barrel_mesh.top_radius = 0.025
+        barrel_mesh.bottom_radius = 0.025
+        barrel_mesh.height = 0.34
+        barrel.mesh = barrel_mesh
+        barrel.rotation.x = PI * 0.5
+        barrel.position.z = -0.42
+        barrel.material_override = rifle_mat
+        rifle.add_child(barrel)
+
 
     if is_boss:
         scale = Vector3(1.45, 1.45, 1.45)
@@ -182,6 +275,7 @@ func _physics_process(delta: float) -> void:
     if dead or not is_instance_valid(game.player) or game.game_over:
         return
     anim_time += delta
+    hit_reaction = maxf(0.0, hit_reaction - delta)
     attack_timer -= delta
     var target := game.player.global_position
     var flat := Vector3(target.x - global_position.x, 0, target.z - global_position.z)
@@ -270,6 +364,7 @@ func _physics_process(delta: float) -> void:
     right_arm.rotation.x = stride * 0.65 if moving else -0.12
     body_mesh.position.y = absf(sin(anim_time * 9.0)) * 0.045 if moving else 0.0
     head_mesh.position.y = 0.92 + (body_mesh.position.y * 0.45)
+    body_mesh.rotation.z = sin(anim_time * 34.0) * 0.07 if hit_reaction > 0.0 else lerpf(body_mesh.rotation.z, 0.0, delta * 8.0)
 
     if damage_flash > 0.0:
         damage_flash = maxf(0.0, damage_flash - delta)
@@ -293,6 +388,7 @@ func take_damage(amount: int) -> void:
         return
     hp -= amount
     damage_flash = 0.12
+    hit_reaction = 0.16
     body_material.albedo_color = Color(0.9, 0.24, 0.12)
     head_material.albedo_color = Color(1.0, 0.48, 0.26)
     if is_instance_valid(hit_audio):
@@ -303,25 +399,18 @@ func take_damage(amount: int) -> void:
         _death_effect()
 
 func _death_effect() -> void:
+    collision_layer = 0
+    collision_mask = 0
     for child in get_children():
-        if child is MeshInstance3D:
-            child.visible = false
-    var burst := MeshInstance3D.new()
-    var sphere := SphereMesh.new()
-    sphere.radius = 0.32
-    sphere.height = 0.64
-    burst.mesh = sphere
-    var mat := StandardMaterial3D.new()
-    mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-    mat.albedo_color = Color(1.0, 0.28, 0.12, 0.8)
-    mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-    mat.emission_enabled = true
-    mat.emission = Color(0.9, 0.12, 0.04)
-    burst.material_override = mat
-    burst.position = Vector3(0, 0.1, 0)
-    add_child(burst)
-    var tween := create_tween()
-    tween.set_parallel(true)
-    tween.tween_property(burst, "scale", Vector3(2.8, 2.8, 2.8), 0.22)
-    tween.tween_property(mat, "albedo_color:a", 0.0, 0.22)
-    tween.chain().tween_callback(queue_free)
+        if child is CollisionShape3D:
+            child.set_deferred("disabled", true)
+        elif child is MeshInstance3D and child != body_mesh and child != head_mesh:
+            if child == attack_warning or child == ranged_warning:
+                child.visible = false
+    velocity = Vector3.ZERO
+    var fall_tween := create_tween()
+    fall_tween.set_parallel(true)
+    fall_tween.tween_property(self, "rotation:x", rotation.x + 1.18, 0.38).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+    fall_tween.tween_property(self, "position:y", position.y - 0.34, 0.38).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+    fall_tween.chain().tween_interval(0.72)
+    fall_tween.tween_callback(queue_free)
