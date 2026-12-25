@@ -17,6 +17,8 @@ var weapons := [
     {"name": "SMG", "mag": 40, "reserve": 160, "damage": 20, "cooldown": 0.075, "reload": 1.35, "range": 62.0, "spread": 0.012},
     {"name": "SHOTGUN", "mag": 8, "reserve": 48, "damage": 17, "cooldown": 0.62, "reload": 1.8, "range": 42.0, "spread": 0.075}
 ]
+var magazine_ammo := [30, 40, 8]
+var reserve_by_weapon := [120, 160, 48]
 var reloading := false
 var reload_time := 0.0
 var muzzle_flash: MeshInstance3D
@@ -166,6 +168,7 @@ func _physics_process(delta: float) -> void:
             var loaded := mini(needed, reserve_ammo)
             ammo += loaded
             reserve_ammo -= loaded
+            _store_weapon_ammo()
             reloading = false
             game.hud.update_status()
     rotate_y(-touch_look.x * MOUSE_SENS * 2.8)
@@ -195,6 +198,7 @@ func shoot() -> void:
         start_reload()
         return
     ammo -= 1
+    _store_weapon_ammo()
     var weapon_data: Dictionary = weapons[weapon_index]
     fire_cooldown = float(weapon_data["cooldown"])
     flash_time = 0.055
@@ -253,20 +257,22 @@ func cycle_weapon() -> void:
 func switch_weapon(index: int) -> void:
     if index < 0 or index >= weapons.size() or index == weapon_index or reloading:
         return
+    _store_weapon_ammo()
     weapon_index = index
-    _apply_weapon_stats(true)
+    _apply_weapon_stats(false)
     if is_instance_valid(game.hud):
         game.hud.set_message(str(weapons[weapon_index]["name"]))
         game.hud.update_status()
 
-func _apply_weapon_stats(refill: bool) -> void:
+func _store_weapon_ammo() -> void:
+    magazine_ammo[weapon_index] = ammo
+    reserve_by_weapon[weapon_index] = reserve_ammo
+
+func _apply_weapon_stats(_refill: bool) -> void:
     var data: Dictionary = weapons[weapon_index]
     max_ammo = int(data["mag"])
-    reserve_ammo = int(data["reserve"])
-    if refill:
-        ammo = max_ammo
-    else:
-        ammo = max_ammo
+    ammo = int(magazine_ammo[weapon_index])
+    reserve_ammo = int(reserve_by_weapon[weapon_index])
     fire_cooldown = 0.0
     if is_instance_valid(weapon_root):
         weapon_root.scale = Vector3(1.0, 1.0, 1.0) if weapon_index == 0 else (Vector3(0.92, 0.92, 0.82) if weapon_index == 1 else Vector3(1.18, 1.12, 0.9))
