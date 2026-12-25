@@ -473,9 +473,12 @@ func apply_respawn(peer_id: int, spawn_position: Vector3) -> void:
         var local_player = game_node.get("player")
         local_player.global_position = spawn_position
         local_player.velocity = Vector3.ZERO
+        local_player.rotation.y = 0.0 if get_team_for_peer(peer_id) == 0 else PI
+        local_player.fire_requested = false
         game_node.set("health", 100)
     elif game_node != null and game_node.get("remote_avatars").has(peer_id):
         game_node.get("remote_avatars")[peer_id].global_position = spawn_position
+        game_node.get("remote_avatars")[peer_id].rotation.y = 0.0 if get_team_for_peer(peer_id) == 0 else PI
     player_respawned.emit(peer_id, spawn_position)
 
 func _finish_match(reason: String) -> void:
