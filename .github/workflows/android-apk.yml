@@ -80,10 +80,11 @@ jobs:
           godot --headless --path "$GITHUB_WORKSPACE" --export-debug "Android" "$GITHUB_WORKSPACE/build/SILVER-STRIKE.apk" --verbose
           test -s build/SILVER-STRIKE.apk
 
-      - name: Verify APK
+      - name: Verify APK signature and package
         run: |
           file build/SILVER-STRIKE.apk
           ls -lh build/SILVER-STRIKE.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs build/SILVER-STRIKE.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
