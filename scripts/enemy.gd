@@ -257,6 +257,23 @@ func _ready() -> void:
     hit_audio.volume_db = -5.0
     add_child(hit_audio)
 
+    # Replace the blocky placeholder meshes with the shared articulated soldier rig.
+    # Keep the CharacterBody3D and collision capsule for the existing combat logic.
+    for visual_child in get_children():
+        if visual_child is MeshInstance3D:
+            if visual_child != attack_warning and visual_child != ranged_warning:
+                visual_child.visible = false
+        elif visual_child is Node3D and visual_child != left_arm and visual_child != right_arm and visual_child != left_leg and visual_child != right_leg:
+            if visual_child != attack_warning and visual_child != ranged_warning:
+                for nested in visual_child.get_children():
+                    if nested is MeshInstance3D:
+                        nested.visible = false
+    var soldier_visual := Node3D.new()
+    soldier_visual.name = "DetailedEnemySoldier"
+    soldier_visual.set_script(load("res://scripts/lan_avatar.gd"))
+    add_child(soldier_visual)
+    soldier_visual.set_team(1)
+
 func _make_limb(pos: Vector3, size: Vector3, material: Material) -> Node3D:
     var pivot := Node3D.new()
     pivot.position = pos
