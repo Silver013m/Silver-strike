@@ -21,3 +21,13 @@ jobs:
             echo "Godot reported script or project parse errors."
             exit 1
           fi
+
+      - name: Headless gameplay smoke test
+        run: |
+          set -o pipefail
+          docker run --rm -v "$GITHUB_WORKSPACE:/project" -w /project barichello/godot-ci:4.3 \\
+            godot --headless --path /project --quit-after 180 2>&1 | tee godot-smoke.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|ERROR:" godot-smoke.log; then
+            echo "Godot reported runtime errors during the headless smoke test."
+            exit 1
+          fi
