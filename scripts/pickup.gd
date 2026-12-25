@@ -37,6 +37,7 @@ func _on_body_entered(body: Node3D) -> void:
         game.hud.set_message("MEDKIT +30 HP")
     else:
         body.reserve_ammo += 45
+        body._store_weapon_ammo()
         game.hud.set_message("AMMO +45")
     game.hud.update_status()
     queue_free()
