@@ -54,7 +54,7 @@ func _ready() -> void:
     hud.setup(self)
     lan_session.remote_player_state.connect(_on_remote_player_state)
     lan_session.roster_changed.connect(_on_lan_roster_changed)
-    lan_session.pvp_event.connect(_on_pvp_event)
+    lan_session.pvp_message.connect(_on_pvp_event)
     game_over = true
     hud.show_main_menu()
 
