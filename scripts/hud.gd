@@ -332,8 +332,12 @@ func _update_stick(local_pos: Vector2) -> void:
 func _input(event: InputEvent) -> void:
     if event is InputEventScreenTouch:
         if event.pressed:
-            var screen_width := get_viewport().get_visible_rect().size.x
-            if event.position.x > screen_width * 0.34 and event.position.x < screen_width * 0.70:
+            var viewport_size := get_viewport().get_visible_rect().size
+            var scale_factor := clampf(minf(viewport_size.x / 1280.0, viewport_size.y / 720.0), 0.82, 1.18)
+            # Broad swipe lane between the movement pad and action buttons.
+            var look_left := 220.0 * scale_factor
+            var look_right := viewport_size.x - 270.0 * scale_factor
+            if event.position.x > look_left and event.position.x < look_right:
                 look_touch = event.index
                 look_last = event.position
         elif event.index == look_touch:
