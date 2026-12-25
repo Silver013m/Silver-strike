@@ -15,8 +15,10 @@ var torso_material: StandardMaterial3D
 var armor_material: StandardMaterial3D
 var team_material: StandardMaterial3D
 var boot_material: StandardMaterial3D
+var follows_parent := false
 
 func _ready() -> void:
+    follows_parent = get_parent() is CharacterBody3D
     target_position = global_position
     target_yaw = rotation.y
     _build_soldier()
@@ -142,11 +144,17 @@ func set_network_state(world_position: Vector3, yaw: float) -> void:
     target_yaw = yaw
 
 func _process(delta: float) -> void:
-    var previous_position := global_position
-    global_position = global_position.lerp(target_position, 1.0 - exp(-delta * 14.0))
-    rotation.y = lerp_angle(rotation.y, target_yaw, 1.0 - exp(-delta * 12.0))
-    var distance := previous_position.distance_to(global_position)
-    var target_motion := clampf(distance / maxf(delta, 0.001) / 4.8, 0.0, 1.0)
+    var target_motion := 0.0
+    if follows_parent:
+        var parent_body := get_parent() as CharacterBody3D
+        if is_instance_valid(parent_body):
+            target_motion = clampf(Vector2(parent_body.velocity.x, parent_body.velocity.z).length() / 4.8, 0.0, 1.0)
+    else:
+        var previous_position := global_position
+        global_position = global_position.lerp(target_position, 1.0 - exp(-delta * 14.0))
+        rotation.y = lerp_angle(rotation.y, target_yaw, 1.0 - exp(-delta * 12.0))
+        var distance := previous_position.distance_to(global_position)
+        target_motion = clampf(distance / maxf(delta, 0.001) / 4.8, 0.0, 1.0)
     moving_amount = lerpf(moving_amount, target_motion, 1.0 - exp(-delta * 9.0))
     animation_time += delta * lerpf(1.5, 9.5, moving_amount)
     var stride := sin(animation_time) * 0.48 * moving_amount
