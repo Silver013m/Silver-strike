@@ -61,10 +61,17 @@ jobs:
               TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/4.3.stable"
               mkdir -p "$TEMPLATE_DIR" "$HOME/.config/godot"
               cp -a /godot-templates/. "$TEMPLATE_DIR/"
-              printf '%s\n' '[resource]' 'export/android/android_sdk_path = "/android-sdk"' 'export/android/java_sdk_path = "/usr"' > "$HOME/.config/godot/editor_settings-4.tres"
-              ls -la /android-sdk/build-tools
+              JAVA_BIN="$(command -v java)"
+              test -n "$JAVA_BIN"
+              JAVA_HOME_DETECTED="$(dirname "$(dirname "$(readlink -f "$JAVA_BIN")")")"
+              printf "%s\\n" "[resource]" "export/android/android_sdk_path = \"/android-sdk\"" "export/android/java_sdk_path = \"$JAVA_HOME_DETECTED\"" > "$HOME/.config/godot/editor_settings-4.tres"
+              echo "Using Java: $JAVA_HOME_DETECTED"
+              echo "Godot editor settings:"
+              cat "$HOME/.config/godot/editor_settings-4.tres"
+              test -d /android-sdk/build-tools/33.0.2
               godot --headless --editor --path /project --quit
               godot --headless --path /project --export-debug "Android" /project/build/SILVER-STRIKE.apk
+              test -s /project/build/SILVER-STRIKE.apk
             '
 
       - name: Verify APK
