@@ -360,14 +360,17 @@ func show_main_menu() -> void:
     menu_panel.add_child(subtitle)
 
     var survival := _make_button("SURVIVAL MODE", Vector2(55, 132), Vector2(310, 48))
+    root.remove_child(survival)
     survival.pressed.connect(func(): _select_menu_mode("SURVIVAL"))
     menu_panel.add_child(survival)
 
     var mission := _make_button("CAMPAIGN MISSION", Vector2(55, 190), Vector2(310, 48))
+    root.remove_child(mission)
     mission.pressed.connect(func(): _select_menu_mode("MISSION"))
     menu_panel.add_child(mission)
 
     var deploy := _make_button("DEPLOY", Vector2(55, 264), Vector2(310, 58))
+    root.remove_child(deploy)
     deploy.add_theme_color_override("font_color", Color(1.0, 0.82, 0.48))
     deploy.add_theme_font_size_override("font_size", 22)
     deploy.pressed.connect(_deploy_from_menu)
