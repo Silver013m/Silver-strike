@@ -216,3 +216,12 @@ The source files are being transferred from the v1.7 archive. Audio assets are n
 - Visual proportions, imported armature pose, muzzle alignment, and all combat animations still need in-engine visual verification on the target Android device.
 
 - Added an optional third-person rear camera view; use the on-screen **VIEW 1P / VIEW 3P** control (or press **V** on desktop) to switch views. A SpringArm camera helps keep the third-person camera from clipping through nearby geometry.
+
+
+## v4.0 — Combat, movement and LAN action pass
+- Added mobile/keyboard crouch and jump controls, capsule resizing, lower camera stance, slower crouch movement and faster sprint movement (Shift on desktop).
+- Added lightweight procedural offline footstep audio with different cadence/volume for crouch, walk and sprint.
+- Added short-lived emissive bullet tracers alongside impact sparks.
+- LAN now relays player action events for firing, reloading, crouching and jumping so remote tactical avatars respond to those actions.
+- Remote soldier rigs now include crouch and jump pose reactions.
+- **Validation boundary:** source updates only. Confirm Godot parsing, mobile input overlap, camera/collision fit, generated audio playback, tracer rendering, LAN action replication and Android performance in-engine before release.
