@@ -24,6 +24,7 @@ var paused := false
 var menu_overlay: ColorRect
 var menu_panel: Panel
 var selected_mode := "SURVIVAL"
+var result_overlay: ColorRect
 
 func setup(owner) -> void:
     process_mode = Node.PROCESS_MODE_ALWAYS
@@ -300,8 +301,57 @@ func show_game_over() -> void:
     restart.anchor_bottom = 0.5
     restart.pressed.connect(func(): game.restart_game())
 
+func show_mission_complete(mission_title: String, objective: String) -> void:
+    if is_instance_valid(result_overlay):
+        result_overlay.queue_free()
+    result_overlay = ColorRect.new()
+    result_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    result_overlay.color = Color(0.015, 0.025, 0.04, 0.92)
+    result_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+    result_overlay.z_index = 30
+    root.add_child(result_overlay)
+    var panel := Panel.new()
+    panel.anchor_left = 0.5
+    panel.anchor_top = 0.5
+    panel.anchor_right = 0.5
+    panel.anchor_bottom = 0.5
+    panel.offset_left = -205
+    panel.offset_top = -125
+    panel.offset_right = 205
+    panel.offset_bottom = 125
+    result_overlay.add_child(panel)
+    var heading := Label.new()
+    heading.text = "MISSION CLEARED"
+    heading.position = Vector2(18, 20)
+    heading.size = Vector2(374, 36)
+    heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    heading.add_theme_font_size_override("font_size", 25)
+    heading.add_theme_color_override("font_color", Color(0.95, 0.75, 0.38))
+    panel.add_child(heading)
+    var details := Label.new()
+    details.text = mission_title + "\\n" + objective + "\\nSCORE  %06d" % game.score
+    details.position = Vector2(22, 68)
+    details.size = Vector2(366, 78)
+    details.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    details.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    details.autowrap_mode = TextServer.AUTOWRAP_WORD
+    details.add_theme_font_size_override("font_size", 16)
+    details.add_theme_color_override("font_color", Color(0.84, 0.89, 0.93))
+    panel.add_child(details)
+    var next_button := Button.new()
+    next_button.text = "NEXT MISSION"
+    next_button.position = Vector2(72, 172)
+    next_button.size = Vector2(266, 46)
+    next_button.pressed.connect(_continue_campaign)
+    panel.add_child(next_button)
+
+func _continue_campaign() -> void:
+    if is_instance_valid(result_overlay):
+        result_overlay.queue_free()
+    game.start_next_mission()
+
 func show_campaign_complete() -> void:
-    message_label.text = "MISSION COMPLETE — SCORE %d" % game.score
+    message_label.text = "CAMPAIGN COMPLETE — SCORE %d" % game.score
     var restart := _make_button("PLAY AGAIN", Vector2(-100, 30), Vector2(200, 58))
     restart.anchor_left = 0.5
     restart.anchor_right = 0.5
