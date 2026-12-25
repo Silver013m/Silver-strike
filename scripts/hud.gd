@@ -331,20 +331,25 @@ func _update_stick(local_pos: Vector2) -> void:
     stick = (offset / 62.0).limit_length(1.0)
     game.player.set_move(Vector2(stick.x, -stick.y))
 
+func _touch_is_on_control(position: Vector2) -> bool:
+    # Camera-look touches can start across the play area, without stealing
+    # a finger that began on the movement stick or an action/menu button.
+    var controls: Array = [joystick, fire_button, reload_button, weapon_button, pause_button, mode_button, view_button, aim_button, crouch_button, jump_button, sprint_button]
+    for control in controls:
+        if is_instance_valid(control) and control.visible and control.get_global_rect().has_point(position):
+            return true
+    return false
+
 func _input(event: InputEvent) -> void:
     if event is InputEventScreenTouch:
         if event.pressed:
-            # Track each finger independently: movement, camera and firing can run together.
+            # Each finger owns one job: joystick, fire, or camera look.
             if is_instance_valid(fire_button) and fire_button.get_global_rect().has_point(event.position):
                 fire_touches[event.index] = true
                 fire_hold = true
                 get_viewport().set_input_as_handled()
                 return
-            var viewport_size := get_viewport().get_visible_rect().size
-            var scale_factor := clampf(minf(viewport_size.x / 1280.0, viewport_size.y / 720.0), 0.82, 1.18)
-            var look_left := 220.0 * scale_factor
-            var look_right := viewport_size.x - 270.0 * scale_factor
-            if event.position.x > look_left and event.position.x < look_right:
+            if not _touch_is_on_control(event.position):
                 look_touch = event.index
                 look_last = event.position
         else:
