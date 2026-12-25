@@ -29,7 +29,8 @@ func _ready() -> void:
     hud.set_script(HUD_SCRIPT)
     add_child(hud)
     hud.setup(self)
-    start_next_wave()
+    game_over = true
+    hud.show_main_menu()
 
 func _process(delta: float) -> void:
     if game_over:
