@@ -604,8 +604,10 @@ func show_lan_lobby() -> void:
     lan_start_button.size = Vector2(288, 38)
     lan_start_button.disabled = true
     panel.add_child(lan_start_button)
-    game.lan_session.roster_changed.connect(_refresh_lan_roster)
-    game.lan_session.connection_status.connect(_set_lan_status)
+    if not game.lan_session.roster_changed.is_connected(_refresh_lan_roster):
+        game.lan_session.roster_changed.connect(_refresh_lan_roster)
+    if not game.lan_session.connection_status.is_connected(_set_lan_status):
+        game.lan_session.connection_status.connect(_set_lan_status)
     _refresh_lan_roster(game.lan_session.player_roster)
     lan_status.text = "Same Wi-Fi / hotspot required • UDP 24560"
 
