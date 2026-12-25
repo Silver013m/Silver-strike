@@ -147,3 +147,12 @@ The source files are being transferred from the v1.7 archive. Audio assets are n
 - LAN uses the same local Wi-Fi network or a phone hotspot and UDP port 24560. Players currently enter the host's local IP manually; automatic room discovery is not included.
 - The Start Match action remains intentionally disabled until replicated player movement, authoritative PvP damage, match scoring, and end-of-match handling are implemented.
 - This UI and networking code have not been parsed or run in Godot and have not been tested on Android devices.
+
+
+## v2.7 — LAN remote player movement preview
+- Added a lightweight remote-player avatar with Blue/Red team coloring.
+- Added periodic player position and yaw updates over the existing ENet session.
+- The host relays connected clients' position updates to the room; disconnected players are removed from the remote-avatar view.
+- Position values are bounded to the arena area before the host relays them.
+- **Scope:** this is an early movement-visualization layer only. It does not yet provide authoritative movement validation, player-versus-player shooting/damage, match scoring, respawns, or match completion. The Start Match control remains disabled.
+- Godot parsing/runtime, LAN multi-device testing, Android export, and device testing remain pending.
