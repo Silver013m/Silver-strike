@@ -86,3 +86,12 @@ Validation: source-level inspection and ZIP integrity checks only. Godot engine 
 - Fixed menu button parenting so the buttons are children of the menu panel.
 
 Validation: GitHub source review only. Godot parsing, runtime behavior, Android export, and phone testing have not yet been performed.
+
+
+## v2.0 — Six-stage offline campaign
+- Expanded Campaign Mission into six named stages with individual objectives and wave counts.
+- Added stage-specific enemy scaling and heavy-target encounters in selected missions.
+- Added a mission-clear screen with a Next Mission action, preserving campaign flow between stages.
+- Saved the highest unlocked campaign stage in the local configuration file.
+- Final commander encounter marks the end of the six-stage campaign.
+- Source-level changes only; Godot parsing, gameplay, export and Android device testing remain pending.
