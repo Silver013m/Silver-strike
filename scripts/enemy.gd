@@ -343,6 +343,7 @@ func _physics_process(delta: float) -> void:
                 approach = Vector3.ZERO
         elif distance < preferred_distance:
             approach = -dir * 0.35
+        approach = _steer_around_obstacles(approach)
         var desired := (approach + weave + separation).normalized() * speed
         velocity.x = move_toward(velocity.x, desired.x, 5.0 * delta)
         velocity.z = move_toward(velocity.z, desired.z, 5.0 * delta)
@@ -371,6 +372,26 @@ func _physics_process(delta: float) -> void:
         if damage_flash <= 0.0:
             body_material.albedo_color = BODY_COLOR
             head_material.albedo_color = HEAD_COLOR
+
+func _steer_around_obstacles(direction: Vector3) -> Vector3:
+    if direction.length_squared() < 0.001:
+        return direction
+    var forward := direction.normalized()
+    var origin := global_position + Vector3(0.0, 0.55, 0.0)
+    var forward_query := PhysicsRayQueryParameters3D.create(origin, origin + forward * 1.7)
+    forward_query.exclude = [self]
+    var forward_hit := get_world_3d().direct_space_state.intersect_ray(forward_query)
+    if forward_hit.is_empty():
+        return direction
+    var preferred_side := -1.0 if sin(strafe_phase) >= 0.0 else 1.0
+    for side_sign in [preferred_side, -preferred_side]:
+        var side_direction := forward.rotated(Vector3.UP, side_sign * PI * 0.5)
+        var candidate := (forward * 0.22 + side_direction).normalized()
+        var side_query := PhysicsRayQueryParameters3D.create(origin, origin + candidate * 1.45)
+        side_query.exclude = [self]
+        if get_world_3d().direct_space_state.intersect_ray(side_query).is_empty():
+            return candidate
+    return Vector3.ZERO
 
 func _fire_ranged_attack() -> void:
     if dead or not is_instance_valid(game.player) or game.game_over:
