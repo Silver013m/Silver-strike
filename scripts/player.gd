@@ -6,6 +6,21 @@ const WEAPON_MODEL_PATHS := [
     "res://assets/weapons/models/shotgun.glb"
 ]
 const WEAPON_MODEL_LENGTHS := [0.901, 0.584, 0.987]
+const WEAPON_HOLDER_POSITIONS := [
+    Vector3(0.29, -0.30, -0.70),
+    Vector3(0.27, -0.29, -0.68),
+    Vector3(0.31, -0.32, -0.72)
+]
+const WEAPON_MODEL_OFFSETS := [
+    Vector3(0.0, -0.085, 0.015),
+    Vector3(0.0, -0.075, 0.010),
+    Vector3(0.0, -0.095, 0.020)
+]
+const WEAPON_MUZZLE_POSITIONS := [
+    Vector3(0.29, -0.245, -1.26),
+    Vector3(0.27, -0.235, -1.12),
+    Vector3(0.31, -0.265, -1.34)
+]
 
 const SPEED := 5.2
 const MOUSE_SENS := 0.0022
@@ -205,7 +220,7 @@ func _make_weapon() -> void:
     camera.add_child(weapon_root)
     weapon_base_position = Vector3.ZERO
     weapon_model_holder = Node3D.new()
-    weapon_model_holder.position = Vector3(0.34, -0.31, -0.72)
+    weapon_model_holder.position = WEAPON_HOLDER_POSITIONS[weapon_index]
     weapon_model_holder.rotation.y = PI
     weapon_root.add_child(weapon_model_holder)
     muzzle_flash = MeshInstance3D.new()
@@ -251,8 +266,8 @@ func _load_weapon_model(index: int) -> void:
     var target_length: float = [0.88, 0.58, 0.98][index]
     var model_scale: float = target_length / WEAPON_MODEL_LENGTHS[index]
     model.scale = Vector3.ONE * model_scale
-    model.position = Vector3(0.0, -0.12, 0.0)
-    _position_muzzle_effects(index)
+    model.position = WEAPON_MODEL_OFFSETS[index]
+    _configure_weapon_pose(index)
 
 func _show_weapon_model_fallback() -> void:
     var placeholder := MeshInstance3D.new()
@@ -266,24 +281,16 @@ func _show_weapon_model_fallback() -> void:
     placeholder.material_override = material
     weapon_model_holder.add_child(placeholder)
 
-func _position_muzzle_effects(index: int) -> void:
-    var muzzle_z: float = [-1.18, -1.02, -1.24][index]
-    muzzle_flash.position = Vector3(0.34, -0.25, muzzle_z)
-    muzzle_light.position = muzzle_flash.position
+func _configure_weapon_pose(index: int) -> void:
+    if index < 0 or index >= WEAPON_HOLDER_POSITIONS.size():
+        return
+    weapon_model_holder.position = WEAPON_HOLDER_POSITIONS[index]
+    weapon_model_holder.rotation = Vector3(0.0, PI, 0.0)
+    _position_muzzle_effects(index)
 
-func _show_weapon_model_fallback() -> void:
-    # Keep a visible placeholder if the first download fails; gameplay remains available.
-    if weapon_model_holder.get_child_count() == 0:
-        var placeholder := MeshInstance3D.new()
-        var mesh := BoxMesh.new()
-        mesh.size = Vector3(0.16, 0.16, 0.62)
-        placeholder.mesh = mesh
-        var material := StandardMaterial3D.new()
-        material.albedo_color = Color(0.12, 0.14, 0.16)
-        material.metallic = 0.75
-        material.roughness = 0.32
-        placeholder.material_override = material
-        weapon_model_holder.add_child(placeholder)
+func _position_muzzle_effects(index: int) -> void:
+    muzzle_flash.position = WEAPON_MUZZLE_POSITIONS[index]
+    muzzle_light.position = muzzle_flash.position
 
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventKey and event.pressed and not event.echo:
@@ -337,9 +344,9 @@ func _process(delta: float) -> void:
     if is_instance_valid(weapon_root):
         var aim_offset := Vector3(-0.095, 0.055, 0.12) * aim_blend
         weapon_root.position = weapon_base_position + Vector3(bob_x, bob_y - reload_curve * 0.105, recoil_offset) + aim_offset
-        weapon_root.rotation.x = -weapon_kick + reload_curve * 0.38
-        weapon_root.rotation.y = sin(weapon_bob_time * 0.5) * 0.012 if is_moving else 0.0
-        weapon_root.rotation.z = -bob_x * 0.8
+        weapon_root.rotation.x = -weapon_kick + reload_curve * 0.30
+        weapon_root.rotation.y = sin(weapon_bob_time * 0.5) * 0.008 if is_moving else 0.0
+        weapon_root.rotation.z = -bob_x * 0.55
     if is_instance_valid(camera):
         camera.rotation.x = pitch + camera_kick
 
