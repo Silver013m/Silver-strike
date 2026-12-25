@@ -50,6 +50,11 @@ var reload_animation := 0.0
 var reload_duration := 1.5
 var aiming := false
 var aim_blend := 0.0
+var body_collision: CollisionShape3D
+var crouching := false
+var jump_requested := false
+var footstep_timer := 0.0
+var footstep_audio: AudioStreamPlayer3D
 
 func _ready() -> void:
     game = get_parent()
@@ -58,7 +63,13 @@ func _ready() -> void:
     capsule.radius = 0.38
     capsule.height = 1.8
     collision.shape = capsule
+    body_collision = collision
     add_child(collision)
+    footstep_audio = AudioStreamPlayer3D.new()
+    footstep_audio.name = "ProceduralFootsteps"
+    footstep_audio.stream = _make_footstep_stream()
+    footstep_audio.volume_db = -9.0
+    add_child(footstep_audio)
     camera_rig = SpringArm3D.new()
     camera_rig.position = Vector3(0.0, 0.62, 0.0)
     camera_rig.spring_length = 0.0
@@ -87,6 +98,25 @@ func _ready() -> void:
 
 var first_person_arms: Node3D
 
+
+func _make_footstep_stream() -> AudioStreamWAV:
+    var stream := AudioStreamWAV.new()
+    stream.mix_rate = 22050
+    stream.format = AudioStreamWAV.FORMAT_16_BITS
+    stream.stereo = false
+    var bytes := PackedByteArray()
+    var sample_count := 3307
+    for index in range(sample_count):
+        var time := float(index) / float(stream.mix_rate)
+        var envelope := exp(-time * 34.0)
+        var low_thump := sin(TAU * 68.0 * time) * 0.16
+        var texture := randf_range(-0.10, 0.10)
+        var sample := clampf((low_thump + texture) * envelope, -1.0, 1.0)
+        var pcm := int(sample * 32767.0)
+        bytes.append(pcm & 0xff)
+        bytes.append((pcm >> 8) & 0xff)
+    stream.data = bytes
+    return stream
 
 func _make_third_person_visual() -> void:
     third_person_visual = Node3D.new()
@@ -262,6 +292,10 @@ func _unhandled_input(event: InputEvent) -> void:
             toggle_view()
         elif event.keycode == KEY_F:
             toggle_aim()
+        elif event.keycode == KEY_SPACE:
+            jump_requested = true
+        elif event.keycode == KEY_C or event.keycode == KEY_CTRL:
+            set_crouching(not crouching)
     if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
         aiming = event.pressed
         if is_instance_valid(game.hud) and game.hud.has_method("set_aim_label"):
@@ -332,17 +366,51 @@ func _physics_process(delta: float) -> void:
         input_dir = Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
     var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
     is_moving = input_dir.length() > 0.12
-    var movement_speed := SPEED * (0.78 if aiming else 1.0)
+    var movement_speed := SPEED * (0.48 if crouching else (0.78 if aiming else 1.0))
+    if Input.is_key_pressed(KEY_SHIFT) and not crouching and not aiming and input_dir.length() > 0.1:
+        movement_speed *= 1.28
     velocity.x = direction.x * movement_speed
     velocity.z = direction.z * movement_speed
     if not is_on_floor():
         velocity.y -= 20.0 * delta
     else:
-        velocity.y = 0
+        if jump_requested and not crouching:
+            velocity.y = 6.2
+            if game.game_mode == "LAN TEAM MATCH" and game.lan_session != null:
+                game.lan_session.publish_player_action("jump", true)
+        else:
+            velocity.y = 0.0
+    jump_requested = false
     move_and_slide()
+    if is_moving and is_on_floor():
+        footstep_timer -= delta
+        if footstep_timer <= 0.0 and is_instance_valid(footstep_audio):
+            footstep_audio.volume_db = -15.0 if crouching else (-7.5 if Input.is_key_pressed(KEY_SHIFT) else -10.0)
+            footstep_audio.pitch_scale = randf_range(0.92, 1.08)
+            footstep_audio.play()
+            footstep_timer = 0.66 if crouching else (0.34 if Input.is_key_pressed(KEY_SHIFT) else 0.48)
+    else:
+        footstep_timer = minf(footstep_timer, 0.08)
     if fire_requested:
         shoot()
         fire_requested = false
+
+func set_crouching(value: bool) -> void:
+    if crouching == value:
+        return
+    crouching = value
+    if is_instance_valid(body_collision) and body_collision.shape is CapsuleShape3D:
+        body_collision.shape.height = 1.28 if crouching else 1.8
+        body_collision.position.y = -0.26 if crouching else 0.0
+    if is_instance_valid(camera_rig):
+        camera_rig.position.y = (1.08 if third_person_enabled else 0.30) if crouching else (1.42 if third_person_enabled else 0.62)
+    if is_instance_valid(third_person_visual) and third_person_visual.has_method("set_crouched"):
+        third_person_visual.call("set_crouched", crouching)
+    if game.game_mode == "LAN TEAM MATCH" and game.lan_session != null:
+        game.lan_session.publish_player_action("crouch", crouching)
+
+func request_jump() -> void:
+    jump_requested = true
 
 func shoot() -> void:
     if fire_cooldown > 0 or reloading:
@@ -363,6 +431,8 @@ func shoot() -> void:
     weapon_kick = 0.075 if weapon_index == 0 else (0.045 if weapon_index == 1 else 0.16)
     if is_instance_valid(third_person_visual) and third_person_visual.has_method("play_shot"):
         third_person_visual.play_shot()
+    if game.game_mode == "LAN TEAM MATCH" and game.lan_session != null:
+        game.lan_session.publish_player_action("shoot", true)
     camera_kick = minf(camera_kick + (0.012 if weapon_index != 2 else 0.032), 0.12)
     _spawn_brass_casing()
     if is_instance_valid(shot_audio):
@@ -383,6 +453,7 @@ func shoot() -> void:
         var query := PhysicsRayQueryParameters3D.create(from, to)
         query.exclude = [self]
         var hit := get_world_3d().direct_space_state.intersect_ray(query)
+        _spawn_bullet_tracer(from, hit.position if hit else to)
         if hit:
             if hit.collider.has_method("take_damage"):
                 var hit_distance := from.distance_to(hit.position)
@@ -396,6 +467,24 @@ func shoot() -> void:
     pitch = clampf(pitch + 0.008, -1.35, 1.35)
     camera.rotation.x = pitch
 
+
+func _spawn_bullet_tracer(start: Vector3, finish: Vector3) -> void:
+    var tracer := MeshInstance3D.new()
+    var line := ImmediateMesh.new()
+    var material := StandardMaterial3D.new()
+    material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    material.albedo_color = Color(1.0, 0.72, 0.32, 0.88)
+    material.emission_enabled = true
+    material.emission = Color(1.0, 0.48, 0.12)
+    material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    line.surface_begin(Mesh.PRIMITIVE_LINES, material)
+    line.surface_add_vertex(start)
+    line.surface_add_vertex(finish)
+    line.surface_end()
+    tracer.mesh = line
+    game.add_child(tracer)
+    var timer := get_tree().create_timer(0.055)
+    timer.timeout.connect(tracer.queue_free)
 
 func _spawn_brass_casing() -> void:
     var casing := MeshInstance3D.new()
@@ -450,6 +539,7 @@ func start_reload() -> void:
         return
     if game.game_mode == "LAN TEAM MATCH" and game.lan_session != null:
         game.lan_session.request_reload(weapon_index)
+        game.lan_session.publish_player_action("reload", true)
     reloading = true
     if is_instance_valid(third_person_visual) and third_person_visual.has_method("set_reloading"):
         third_person_visual.set_reloading(true)
@@ -474,6 +564,8 @@ func apply_authoritative_ammo(ammo_list: Array, reserve_list: Array, reload_pend
         third_person_visual.set_reloading(reload_pending)
     if not reload_pending:
         reload_time = 0.0
+    elif game.game_mode == "LAN TEAM MATCH":
+        reload_time = float(weapons[weapon_index]["reload"])
     if is_instance_valid(game) and is_instance_valid(game.hud):
         game.hud.update_status()
 
