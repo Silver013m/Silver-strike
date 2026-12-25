@@ -5,7 +5,7 @@ signal session_changed(active: bool, is_host: bool)
 signal roster_changed(roster: Dictionary)
 signal connection_status(message: String)
 signal remote_player_state(peer_id: int, position: Vector3, yaw: float)
-signal pvp_event(message: String)
+signal pvp_message(message: String)
 signal score_changed(scores: Dictionary)
 
 const DEFAULT_PORT := 24560
@@ -270,10 +270,10 @@ func _process_authoritative_shot(shooter_id: int, weapon_index: int, pitch: floa
     if int(player_health[best_peer]) <= 0:
         player_scores[shooter_id] = int(player_scores.get(shooter_id, 0)) + 1
         player_health[best_peer] = 100
-        pvp_event.rpc("PLAYER %d ELIMINATED — POINT TO %d" % [best_peer, shooter_id])
+        broadcast_pvp_event.rpc("PLAYER %d ELIMINATED — POINT TO %d" % [best_peer, shooter_id])
         _broadcast_scores()
     else:
-        pvp_event.rpc("HIT — PLAYER %d: %d HP" % [best_peer, int(player_health[best_peer])])
+        broadcast_pvp_event.rpc("HIT — PLAYER %d: %d HP" % [best_peer, int(player_health[best_peer])])
 
 func _broadcast_scores() -> void:
     sync_scores.rpc(player_scores)
@@ -284,5 +284,5 @@ func sync_scores(scores: Dictionary) -> void:
     score_changed.emit(player_scores.duplicate(true))
 
 @rpc("authority", "call_local", "reliable")
-func pvp_event(message: String) -> void:
-    pvp_event.emit(message)
+func broadcast_pvp_event(message: String) -> void:
+    pvp_message.emit(message)
