@@ -2,8 +2,8 @@ extends CharacterBody3D
 
 const WEAPON_MODEL_PATHS := [
     "res://assets/weapons/rifle.tscn",
-    "res://assets/weapons/smg.glb",
-    "res://assets/weapons/shotgun.glb"
+    "res://assets/weapons/smg.tscn",
+    "res://assets/weapons/shotgun.tscn"
 ]
 
 const SPEED := 5.2
