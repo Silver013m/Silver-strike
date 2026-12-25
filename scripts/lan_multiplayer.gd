@@ -375,7 +375,7 @@ func _process_authoritative_shot(shooter_id: int, weapon_index: int, pitch: floa
     for target_id in player_roster.keys():
         if int(target_id) == shooter_id or get_team_for_peer(int(target_id)) == shooter_team:
             continue
-        if not player_positions.has(target_id):
+        if not player_positions.has(target_id) or int(player_health.get(target_id, 100)) <= 0 or respawn_timers.has(target_id):
             continue
         if float(spawn_protection.get(target_id, 0.0)) > 0.0:
             continue
