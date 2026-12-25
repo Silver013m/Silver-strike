@@ -362,8 +362,8 @@ func _physics_process(delta: float) -> void:
                 if is_instance_valid(third_person_visual) and third_person_visual.has_method("set_reloading"):
                     third_person_visual.set_reloading(false)
                 game.hud.update_status()
-    rotate_y(-touch_look.x * MOUSE_SENS * 2.8)
-    pitch = clampf(pitch - touch_look.y * MOUSE_SENS * 2.8, -1.35, 1.35)
+    rotate_y(-touch_look.x * MOUSE_SENS * 4.0)
+    pitch = clampf(pitch - touch_look.y * MOUSE_SENS * 4.0, -1.35, 1.35)
     camera.rotation.x = pitch
     touch_look = Vector2.ZERO
     var input_dir := move_input
@@ -440,7 +440,7 @@ func shoot() -> void:
     fire_cooldown = float(weapon_data["cooldown"])
     flash_time = 0.055
     muzzle_flash.visible = true
-    muzzle_light.visible = true
+    muzzle_light.visible = not OS.has_feature("mobile")
     recoil_offset = 0.105 if weapon_index != 2 else 0.17
     weapon_kick = 0.075 if weapon_index == 0 else (0.045 if weapon_index == 1 else 0.16)
     if is_instance_valid(third_person_visual) and third_person_visual.has_method("play_shot"):
@@ -501,6 +501,8 @@ func _spawn_bullet_tracer(start: Vector3, finish: Vector3) -> void:
     timer.timeout.connect(tracer.queue_free)
 
 func _spawn_brass_casing() -> void:
+    if OS.has_feature("mobile"):
+        return
     var casing := MeshInstance3D.new()
     var mesh := CylinderMesh.new()
     mesh.top_radius = 0.018
@@ -537,11 +539,6 @@ func _spawn_bullet_impact(world_position: Vector3, normal: Vector3) -> void:
     spark.material_override = material
     game.add_child(spark)
     spark.global_position = world_position + normal * 0.025
-    var light := OmniLight3D.new()
-    light.light_color = Color(1.0, 0.42, 0.12)
-    light.light_energy = 0.8
-    light.omni_range = 1.2
-    spark.add_child(light)
     var tween := create_tween()
     tween.set_parallel(true)
     tween.tween_property(spark, "scale", Vector3(0.15, 0.15, 0.15), 0.12)
