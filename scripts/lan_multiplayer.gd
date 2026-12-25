@@ -5,6 +5,7 @@ signal session_changed(active: bool, is_host: bool)
 signal roster_changed(roster: Dictionary)
 signal connection_status(message: String)
 signal remote_player_state(peer_id: int, position: Vector3, yaw: float)
+signal remote_player_action(peer_id: int, action: String, active: bool)
 signal pvp_message(message: String)
 signal score_changed(scores: Dictionary)
 signal match_started
@@ -297,6 +298,29 @@ func relay_player_state(peer_id: int, world_position: Vector3, yaw: float) -> vo
         return
     remote_player_state.emit(peer_id, world_position, yaw)
 
+
+func publish_player_action(action: String, active: bool) -> void:
+    if multiplayer.multiplayer_peer == null or action not in ["shoot", "reload", "crouch", "jump"]:
+        return
+    if multiplayer.is_server():
+        relay_player_action.rpc(local_player_id, action, active)
+    else:
+        request_player_action.rpc_id(1, action, active)
+
+@rpc("any_peer", "call_remote", "reliable")
+func request_player_action(action: String, active: bool) -> void:
+    if not multiplayer.is_server() or action not in ["shoot", "reload", "crouch", "jump"]:
+        return
+    var sender := multiplayer.get_remote_sender_id()
+    if not player_roster.has(sender) or not match_active:
+        return
+    relay_player_action.rpc(sender, action, active)
+
+@rpc("authority", "call_local", "reliable")
+func relay_player_action(peer_id: int, action: String, active: bool) -> void:
+    if peer_id == multiplayer.get_unique_id() or not player_roster.has(peer_id):
+        return
+    remote_player_action.emit(peer_id, action, active)
 
 func _store_player_state(peer_id: int, world_position: Vector3, yaw: float) -> void:
     player_positions[peer_id] = world_position
