@@ -267,7 +267,7 @@ func damage_player(amount: int) -> void:
         _save_progress()
         hud.show_game_over()
 
-func set_mode(mode_name: String) -> void:
+func set_mode(mode_name: String, mission_index: int = 0) -> void:
     for child in get_children():
         if child is CharacterBody3D and child != player:
             child.queue_free()
@@ -278,7 +278,7 @@ func set_mode(mode_name: String) -> void:
     health = 100
     game_over = false
     campaign_complete = false
-    campaign_mission = 0
+    campaign_mission = clampi(mission_index, 0, unlocked_mission) if mode_name == "MISSION" else 0
     spawn_timer = 0.0
     if is_instance_valid(hud):
         hud.message_label.text = ""
