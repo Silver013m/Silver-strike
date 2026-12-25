@@ -1,7 +1,7 @@
 extends CharacterBody3D
 
 const WEAPON_MODEL_PATHS := [
-    "res://assets/weapons/rifle.glb",
+    "res://assets/weapons/rifle.tscn",
     "res://assets/weapons/smg.glb",
     "res://assets/weapons/shotgun.glb"
 ]
