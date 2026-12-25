@@ -7,6 +7,7 @@ signal connection_status(message: String)
 signal remote_player_state(peer_id: int, position: Vector3, yaw: float)
 signal pvp_message(message: String)
 signal score_changed(scores: Dictionary)
+signal match_started
 
 const DEFAULT_PORT := 24560
 const PLAYER_CAPACITIES := [2, 4, 6, 8]
@@ -274,6 +275,29 @@ func _process_authoritative_shot(shooter_id: int, weapon_index: int, pitch: floa
         _broadcast_scores()
     else:
         broadcast_pvp_event.rpc("HIT — PLAYER %d: %d HP" % [best_peer, int(player_health[best_peer])])
+
+func start_team_match() -> bool:
+    if not multiplayer.is_server() or multiplayer.multiplayer_peer == null:
+        return false
+    if player_roster.size() < 2:
+        connection_status.emit("NEED AT LEAST 2 PLAYERS")
+        return false
+    var blue_count := 0
+    var red_count := 0
+    for entry in player_roster.values():
+        if int(entry.get("team", 0)) == 0:
+            blue_count += 1
+        else:
+            red_count += 1
+    if blue_count == 0 or red_count == 0:
+        connection_status.emit("BOTH TEAMS NEED A PLAYER")
+        return false
+    begin_team_match.rpc()
+    return true
+
+@rpc("authority", "call_local", "reliable")
+func begin_team_match() -> void:
+    match_started.emit()
 
 func _broadcast_scores() -> void:
     sync_scores.rpc(player_scores)
