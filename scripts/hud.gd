@@ -46,10 +46,12 @@ var lan_state_cache: Dictionary = {}
 
 func setup(owner) -> void:
     process_mode = Node.PROCESS_MODE_ALWAYS
+    layer = 10
     game = owner
     root = Control.new()
     root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     root.mouse_filter = Control.MOUSE_FILTER_PASS
+    root.z_index = 10
     add_child(root)
     root.resized.connect(_layout_hud)
     status_label = Label.new()
@@ -151,51 +153,68 @@ func _layout_hud() -> void:
         return
     if not is_instance_valid(joystick) or not is_instance_valid(fire_button) or not is_instance_valid(reload_button) or not is_instance_valid(weapon_button) or not is_instance_valid(pause_button) or not is_instance_valid(mode_button) or not is_instance_valid(view_button) or not is_instance_valid(aim_button) or not is_instance_valid(crouch_button) or not is_instance_valid(jump_button) or not is_instance_valid(sprint_button):
         return
-    var viewport_size := get_viewport().get_visible_rect().size
-    var scale_factor := clampf(minf(viewport_size.x / 960.0, viewport_size.y / 540.0), 0.72, 1.15)
-    var width := viewport_size.x
-    status_label.position = Vector2(18.0, 12.0) * scale_factor
-    status_label.size = Vector2(maxf(250.0, width - 250.0 * scale_factor), 30.0 * scale_factor)
+
+    var viewport_size: Vector2 = get_viewport().get_visible_rect().size
+    var width: float = viewport_size.x
+    var height: float = viewport_size.y
+    var scale_factor: float = clampf(minf(width / 1280.0, height / 720.0), 0.82, 1.18)
+
+    # Use explicit top-left coordinates for every touch control. This avoids
+    # controls being pushed outside the safe area by mixed anchors/offsets.
+    for control in [joystick, fire_button, reload_button, weapon_button, pause_button, mode_button, view_button, aim_button, crouch_button, jump_button, sprint_button]:
+        control.anchor_left = 0.0
+        control.anchor_top = 0.0
+        control.anchor_right = 0.0
+        control.anchor_bottom = 0.0
+
+    status_label.position = Vector2(18.0, 10.0) * scale_factor
+    status_label.size = Vector2(maxf(420.0, width - 320.0 * scale_factor), 30.0 * scale_factor)
     status_label.add_theme_font_size_override("font_size", int(16.0 * scale_factor))
-    health_bar.position = Vector2(20.0, 48.0) * scale_factor
+    health_bar.position = Vector2(20.0, 45.0) * scale_factor
     health_bar.size = Vector2(190.0, 11.0) * scale_factor
-    message_label.anchor_left = 0.5
-    message_label.anchor_right = 0.5
+
+    message_label.anchor_left = 0.0
+    message_label.anchor_right = 0.0
     message_label.anchor_top = 0.0
     message_label.anchor_bottom = 0.0
-    message_label.position = Vector2(-180.0, 70.0) * scale_factor
+    message_label.position = Vector2((width - 360.0 * scale_factor) * 0.5, 68.0 * scale_factor)
     message_label.size = Vector2(360.0, 48.0) * scale_factor
     message_label.add_theme_font_size_override("font_size", int(25.0 * scale_factor))
-    joystick.offset_left = 18.0 * scale_factor
-    joystick.offset_top = -190.0 * scale_factor
-    joystick.offset_right = 188.0 * scale_factor
-    joystick.offset_bottom = -18.0 * scale_factor
+
+    joystick.position = Vector2(24.0, height - 204.0 * scale_factor)
+    joystick.size = Vector2(190.0, 190.0) * scale_factor
     if joystick.get_child_count() > 0 and joystick.get_child(0) is Control:
-        joystick.get_child(0).position = Vector2(8.0, 8.0) * scale_factor
+        joystick.get_child(0).position = Vector2(18.0, 18.0) * scale_factor
         joystick.get_child(0).size = Vector2(154.0, 154.0) * scale_factor
-    fire_button.position = Vector2(-132.0, -174.0) * scale_factor
+
+    # Main combat controls: large fire button with reload and weapon nearby.
+    fire_button.position = Vector2(width - 136.0 * scale_factor, height - 150.0 * scale_factor)
     fire_button.size = Vector2(112.0, 112.0) * scale_factor
-    reload_button.position = Vector2(-130.0, -50.0) * scale_factor
-    reload_button.size = Vector2(108.0, 42.0) * scale_factor
-    weapon_button.position = Vector2(-130.0, -102.0) * scale_factor
-    weapon_button.size = Vector2(108.0, 42.0) * scale_factor
-    pause_button.position = Vector2(-58.0, 14.0) * scale_factor
+    reload_button.position = Vector2(width - 136.0 * scale_factor, height - 48.0 * scale_factor)
+    reload_button.size = Vector2(108.0, 40.0) * scale_factor
+    weapon_button.position = Vector2(width - 250.0 * scale_factor, height - 48.0 * scale_factor)
+    weapon_button.size = Vector2(108.0, 40.0) * scale_factor
+
+    # Movement/action buttons are arranged in a visible column left of FIRE.
+    aim_button.position = Vector2(width - 250.0 * scale_factor, height - 96.0 * scale_factor)
+    aim_button.size = Vector2(108.0, 40.0) * scale_factor
+    crouch_button.position = Vector2(width - 250.0 * scale_factor, height - 142.0 * scale_factor)
+    crouch_button.size = Vector2(108.0, 40.0) * scale_factor
+    jump_button.position = Vector2(width - 250.0 * scale_factor, height - 188.0 * scale_factor)
+    jump_button.size = Vector2(108.0, 40.0) * scale_factor
+    sprint_button.position = Vector2(width - 250.0 * scale_factor, height - 234.0 * scale_factor)
+    sprint_button.size = Vector2(108.0, 40.0) * scale_factor
+
+    pause_button.position = Vector2(width - 58.0 * scale_factor, 12.0 * scale_factor)
     pause_button.size = Vector2(42.0, 42.0) * scale_factor
-    mode_button.position = Vector2(-156.0, 14.0) * scale_factor
+    mode_button.position = Vector2(width - 156.0 * scale_factor, 12.0 * scale_factor)
     mode_button.size = Vector2(92.0, 42.0) * scale_factor
-    view_button.position = Vector2(-252.0, 14.0) * scale_factor
+    view_button.position = Vector2(width - 252.0 * scale_factor, 12.0 * scale_factor)
     view_button.size = Vector2(88.0, 42.0) * scale_factor
-    aim_button.position = Vector2(-260.0, -70.0) * scale_factor
-    aim_button.size = Vector2(112.0, 42.0) * scale_factor
-    crouch_button.position = Vector2(-260.0, -120.0) * scale_factor
-    crouch_button.size = Vector2(112.0, 42.0) * scale_factor
-    jump_button.position = Vector2(-260.0, -170.0) * scale_factor
-    jump_button.size = Vector2(112.0, 42.0) * scale_factor
-    sprint_button.position = Vector2(-260.0, -220.0) * scale_factor
-    sprint_button.size = Vector2(112.0, 42.0) * scale_factor
+
     if is_instance_valid(lan_score_label):
-        lan_score_label.position = Vector2(-250.0 * scale_factor, 70.0 * scale_factor)
-        lan_score_label.size = Vector2(232.0 * scale_factor, 160.0 * scale_factor)
+        lan_score_label.position = Vector2(width - 250.0 * scale_factor, 68.0 * scale_factor)
+        lan_score_label.size = Vector2(232.0, 160.0) * scale_factor
         lan_score_label.add_theme_font_size_override("font_size", int(14.0 * scale_factor))
 
 func _make_controls() -> void:
