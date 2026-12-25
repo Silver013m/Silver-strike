@@ -111,3 +111,10 @@ Validation: GitHub source review only. Godot parsing, runtime behavior, Android 
 - Advancing to the next campaign stage rebuilds the setpiece for that mission.
 - Geometry uses lightweight primitive meshes; no external art assets were added.
 - Source-level review only; Godot parsing, runtime, Android export and device testing remain pending.
+
+
+## v2.3 — Tactical enemy behavior
+- Flankers select a left/right approach lane based on spawn position and angle toward the player to create more varied pressure.
+- Standard enemy movement and boss attack behavior remain separate.
+- Full navigation/pathfinding and cover-taking are not included in this pass.
+- Source-level change only; Godot parsing, gameplay and Android export remain unverified.
