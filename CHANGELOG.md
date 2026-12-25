@@ -77,3 +77,12 @@ Validation: source-level inspection and ZIP integrity checks only. Godot engine 
 - Fixed weapon switching so each weapon retains its own remaining magazine ammo and reserve ammo.
 - Switching between rifle, SMG and shotgun no longer refills the selected weapon or discards its previous ammunition state.
 - Engine parsing, gameplay execution and Android device testing are still pending.
+
+## v1.9 — Main menu and game mode selection
+- Added an opening SILVER STRIKE title screen before combat begins.
+- Added Survival and Campaign Mission selection before deployment.
+- Displayed the saved best score on the main menu.
+- Deployment now starts the selected mode instead of automatically entering a wave on launch.
+- Fixed menu button parenting so the buttons are children of the menu panel.
+
+Validation: GitHub source review only. Godot parsing, runtime behavior, Android export, and phone testing have not yet been performed.
