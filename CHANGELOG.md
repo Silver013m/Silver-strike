@@ -103,3 +103,11 @@ Validation: GitHub source review only. Godot parsing, runtime behavior, Android 
 - Campaign deployment now starts at the selected unlocked stage.
 - The existing saved campaign progress determines the selectable stage range.
 - Source-level review only; Godot runtime parsing, gameplay, Android export and device testing remain pending.
+
+
+## v2.2 — Mission-specific arena environments
+- Added six procedural arena setpieces with distinct prop layouts and color palettes.
+- Mission selection now applies its matching arena dressing and sky/ambient lighting.
+- Advancing to the next campaign stage rebuilds the setpiece for that mission.
+- Geometry uses lightweight primitive meshes; no external art assets were added.
+- Source-level review only; Godot parsing, runtime, Android export and device testing remain pending.
