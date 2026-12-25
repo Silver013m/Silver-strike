@@ -225,3 +225,6 @@ The source files are being transferred from the v1.7 archive. Audio assets are n
 - LAN now relays player action events for firing, reloading, crouching and jumping so remote tactical avatars respond to those actions.
 - Remote soldier rigs now include crouch and jump pose reactions.
 - **Validation boundary:** source updates only. Confirm Godot parsing, mobile input overlap, camera/collision fit, generated audio playback, tracer rendering, LAN action replication and Android performance in-engine before release.
+
+- Enemy steering now performs short forward/side ray checks and chooses a clear lateral route around nearby obstacles instead of pressing directly into walls or crates. This is lightweight local avoidance, not full tactical cover/pathfinding.
+- GitHub Actions now includes a headless gameplay smoke run after editor parsing; it catches startup/runtime script errors but does not replace real Android or LAN device tests.
