@@ -557,7 +557,7 @@ func _on_remote_player_state(peer_id: int, world_position: Vector3, yaw: float) 
         remote_avatars[peer_id] = avatar
     var remote: Node3D = remote_avatars[peer_id]
     if remote.has_method("set_network_state"):
-        remote.set_network_state(world_position, yaw)
+        remote.call("set_network_state", world_position, yaw)
     else:
         remote.global_position = world_position
         remote.rotation.y = yaw
