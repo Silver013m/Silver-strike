@@ -21,6 +21,9 @@ var health_bar: ProgressBar
 var pause_button: Button
 var mode_button: Button
 var paused := false
+var menu_overlay: ColorRect
+var menu_panel: Panel
+var selected_mode := "SURVIVAL"
 
 func setup(owner) -> void:
     process_mode = Node.PROCESS_MODE_ALWAYS
@@ -310,3 +313,83 @@ func show_hitmarker() -> void:
     if is_instance_valid(hitmarker):
         hitmarker.visible = true
         hitmarker_time = 0.16
+
+func show_main_menu() -> void:
+    if is_instance_valid(menu_overlay):
+        menu_overlay.queue_free()
+    menu_overlay = ColorRect.new()
+    menu_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    menu_overlay.color = Color(0.015, 0.025, 0.04, 0.88)
+    menu_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+    menu_overlay.z_index = 20
+    root.add_child(menu_overlay)
+
+    menu_panel = Panel.new()
+    menu_panel.anchor_left = 0.5
+    menu_panel.anchor_top = 0.5
+    menu_panel.anchor_right = 0.5
+    menu_panel.anchor_bottom = 0.5
+    menu_panel.offset_left = -210
+    menu_panel.offset_top = -190
+    menu_panel.offset_right = 210
+    menu_panel.offset_bottom = 190
+    var panel_style := StyleBoxFlat.new()
+    panel_style.bg_color = Color(0.055, 0.075, 0.095, 0.98)
+    panel_style.border_color = Color(0.72, 0.55, 0.28, 0.9)
+    panel_style.set_border_width_all(2)
+    panel_style.set_corner_radius_all(18)
+    menu_panel.add_theme_stylebox_override("panel", panel_style)
+    menu_overlay.add_child(menu_panel)
+
+    var title := Label.new()
+    title.text = "SILVER STRIKE"
+    title.position = Vector2(20, 28)
+    title.size = Vector2(380, 48)
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 30)
+    title.add_theme_color_override("font_color", Color(0.88, 0.91, 0.94))
+    menu_panel.add_child(title)
+
+    var subtitle := Label.new()
+    subtitle.text = "TACTICAL COMBAT // OFFLINE"
+    subtitle.position = Vector2(20, 78)
+    subtitle.size = Vector2(380, 28)
+    subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    subtitle.add_theme_font_size_override("font_size", 13)
+    subtitle.add_theme_color_override("font_color", Color(0.83, 0.62, 0.31))
+    menu_panel.add_child(subtitle)
+
+    var survival := _make_button("SURVIVAL MODE", Vector2(55, 132), Vector2(310, 48))
+    survival.pressed.connect(func(): _select_menu_mode("SURVIVAL"))
+    menu_panel.add_child(survival)
+
+    var mission := _make_button("CAMPAIGN MISSION", Vector2(55, 190), Vector2(310, 48))
+    mission.pressed.connect(func(): _select_menu_mode("MISSION"))
+    menu_panel.add_child(mission)
+
+    var deploy := _make_button("DEPLOY", Vector2(55, 264), Vector2(310, 58))
+    deploy.add_theme_color_override("font_color", Color(1.0, 0.82, 0.48))
+    deploy.add_theme_font_size_override("font_size", 22)
+    deploy.pressed.connect(_deploy_from_menu)
+    menu_panel.add_child(deploy)
+
+    var best := Label.new()
+    best.text = "BEST SCORE  %06d" % game.best_score
+    best.position = Vector2(20, 338)
+    best.size = Vector2(380, 24)
+    best.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    best.add_theme_font_size_override("font_size", 12)
+    best.add_theme_color_override("font_color", Color(0.65, 0.72, 0.78))
+    menu_panel.add_child(best)
+
+func _select_menu_mode(mode_name: String) -> void:
+    selected_mode = mode_name
+    set_message("SELECTED: " + mode_name)
+
+func _deploy_from_menu() -> void:
+    if is_instance_valid(menu_overlay):
+        menu_overlay.queue_free()
+    game.game_over = false
+    game.set_mode(selected_mode)
+    mode_button.text = selected_mode
+    update_status()
