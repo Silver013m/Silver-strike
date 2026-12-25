@@ -303,6 +303,8 @@ func _physics_process(delta: float) -> void:
                 weapon_states[weapon_index]["ammo"] = ammo
                 weapon_states[weapon_index]["reserve"] = reserve_ammo
                 reloading = false
+                if is_instance_valid(third_person_visual) and third_person_visual.has_method("set_reloading"):
+                    third_person_visual.set_reloading(false)
                 game.hud.update_status()
     rotate_y(-touch_look.x * MOUSE_SENS * 2.8)
     pitch = clampf(pitch - touch_look.y * MOUSE_SENS * 2.8, -1.35, 1.35)
@@ -341,6 +343,8 @@ func shoot() -> void:
     muzzle_light.visible = true
     recoil_offset = 0.105 if weapon_index != 2 else 0.17
     weapon_kick = 0.075 if weapon_index == 0 else (0.045 if weapon_index == 1 else 0.16)
+    if is_instance_valid(third_person_visual) and third_person_visual.has_method("play_shot"):
+        third_person_visual.play_shot()
     camera_kick = minf(camera_kick + (0.012 if weapon_index != 2 else 0.032), 0.12)
     _spawn_brass_casing()
     if is_instance_valid(shot_audio):
@@ -429,6 +433,8 @@ func start_reload() -> void:
     if game.game_mode == "LAN TEAM MATCH" and game.lan_session != null:
         game.lan_session.request_reload(weapon_index)
     reloading = true
+    if is_instance_valid(third_person_visual) and third_person_visual.has_method("set_reloading"):
+        third_person_visual.set_reloading(true)
     reload_time = float(weapons[weapon_index]["reload"])
     reload_duration = reload_time
     reload_animation = 0.0
@@ -446,6 +452,8 @@ func apply_authoritative_ammo(ammo_list: Array, reserve_list: Array, reload_pend
     ammo = int(weapon_states[weapon_index]["ammo"])
     reserve_ammo = int(weapon_states[weapon_index]["reserve"])
     reloading = reload_pending
+    if is_instance_valid(third_person_visual) and third_person_visual.has_method("set_reloading"):
+        third_person_visual.set_reloading(reload_pending)
     if not reload_pending:
         reload_time = 0.0
     if is_instance_valid(game) and is_instance_valid(game.hud):
