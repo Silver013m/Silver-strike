@@ -122,3 +122,10 @@ The source files are being transferred from the v1.7 archive. Audio assets are n
 - Each of the six campaign stages now applies its own procedural arena setpiece and lighting palette.
 - Mission props are built from lightweight primitive geometry, keeping the prototype self-contained and offline.
 - Godot editor/runtime validation and Android device testing are still required.
+
+
+## v2.3 — Tactical flanker behavior
+- Flanker enemies now choose a side based on their spawn position and approach from an angled route instead of following the same direct line as standard enemies.
+- Standard enemies retain a more direct pressure approach; bosses retain their separate heavy-attack behavior.
+- This is lightweight steering behavior, not full navigation/pathfinding or cover-taking AI.
+- Godot runtime and Android device validation are still pending.
