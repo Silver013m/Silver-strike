@@ -36,8 +36,7 @@ jobs:
           yes | sdkmanager --licenses
           sdkmanager --sdk_root="$ANDROID_HOME" \
             "platform-tools" \
-            "platforms;android-34" \
-            "build-tools;34.0.0" \
+            "platforms;android-33" \
             "build-tools;33.0.2" \
             "cmdline-tools;latest" \
             "cmake;3.10.2.4988404" \
@@ -85,7 +84,7 @@ jobs:
               ls -la /android-sdk/build-tools
               echo "Android SDK NDK:"
               ls -la /android-sdk/ndk
-              test -x /android-sdk/build-tools/34.0.0/apksigner
+              test -x /android-sdk/build-tools/33.0.2/apksigner
               test -x /android-sdk/platform-tools/adb
               test -d /android-sdk/ndk/23.2.8568313
               test -d /android-sdk/cmake/3.10.2.4988404
