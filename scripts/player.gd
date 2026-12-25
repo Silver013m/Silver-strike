@@ -167,12 +167,15 @@ func _physics_process(delta: float) -> void:
     if reload_time > 0:
         reload_time -= delta
         if reload_time <= 0:
-            var needed := max_ammo - ammo
-            var loaded := mini(needed, reserve_ammo)
-            ammo += loaded
-            reserve_ammo -= loaded
-            reloading = false
-            game.hud.update_status()
+            if game.game_mode != "LAN TEAM MATCH":
+                var needed := max_ammo - ammo
+                var loaded := mini(needed, reserve_ammo)
+                ammo += loaded
+                reserve_ammo -= loaded
+                weapon_states[weapon_index]["ammo"] = ammo
+                weapon_states[weapon_index]["reserve"] = reserve_ammo
+                reloading = false
+                game.hud.update_status()
     rotate_y(-touch_look.x * MOUSE_SENS * 2.8)
     pitch = clampf(pitch - touch_look.y * MOUSE_SENS * 2.8, -1.35, 1.35)
     camera.rotation.x = pitch
@@ -199,7 +202,10 @@ func shoot() -> void:
     if ammo <= 0:
         start_reload()
         return
-    ammo -= 1
+    var is_lan_match := game.game_mode == "LAN TEAM MATCH" and game.lan_session != null and multiplayer.multiplayer_peer != null
+    if not is_lan_match:
+        ammo -= 1
+        weapon_states[weapon_index]["ammo"] = ammo
     var weapon_data: Dictionary = weapons[weapon_index]
     fire_cooldown = float(weapon_data["cooldown"])
     flash_time = 0.055
@@ -243,6 +249,20 @@ func start_reload() -> void:
     game.hud.set_message("RELOADING")
     if is_instance_valid(reload_audio):
         reload_audio.play()
+
+func apply_authoritative_ammo(ammo_list: Array, reserve_list: Array, reload_pending: bool) -> void:
+    if ammo_list.size() != weapons.size() or reserve_list.size() != weapons.size():
+        return
+    for index in range(weapons.size()):
+        weapon_states[index]["ammo"] = int(ammo_list[index])
+        weapon_states[index]["reserve"] = int(reserve_list[index])
+    ammo = int(weapon_states[weapon_index]["ammo"])
+    reserve_ammo = int(weapon_states[weapon_index]["reserve"])
+    reloading = reload_pending
+    if not reload_pending:
+        reload_time = 0.0
+    if is_instance_valid(game) and is_instance_valid(game.hud):
+        game.hud.update_status()
 
 func set_move(v: Vector2) -> void:
     move_input = v.limit_length(1.0)
