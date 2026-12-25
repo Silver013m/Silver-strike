@@ -1,9 +1,9 @@
 extends CharacterBody3D
 
-const WEAPON_MODEL_URLS := [
-    "https://cdn.3dassets.dev/assets/28502/v1/model.glb",
-    "https://cdn.3dassets.dev/assets/27545/v1/model.glb",
-    "https://cdn.3dassets.dev/assets/27548/v1/model.glb"
+const WEAPON_MODEL_PATHS := [
+    "res://assets/weapons/models/rifle.glb",
+    "res://assets/weapons/models/smg.glb",
+    "res://assets/weapons/models/shotgun.glb"
 ]
 const WEAPON_MODEL_LENGTHS := [0.901, 0.584, 0.987]
 
@@ -199,15 +199,8 @@ func _make_first_person_arms() -> void:
     first_person_arms.add_child(arms_model)
 
 var weapon_model_holder: Node3D
-var weapon_model_request: HTTPRequest
-var weapon_model_request_index := -1
 
 func _make_weapon() -> void:
-    weapon_model_request = HTTPRequest.new()
-    weapon_model_request.name = "WeaponModelDownload"
-    weapon_model_request.timeout = 25.0
-    add_child(weapon_model_request)
-    weapon_model_request.request_completed.connect(_on_weapon_model_request_completed)
     weapon_root = Node3D.new()
     camera.add_child(weapon_root)
     weapon_base_position = Vector3.ZERO
@@ -239,67 +232,39 @@ func _make_weapon() -> void:
     _load_weapon_model(weapon_index)
 
 func _load_weapon_model(index: int) -> void:
-    if index < 0 or index >= WEAPON_MODEL_URLS.size():
-        return
-    if not is_instance_valid(weapon_model_holder):
+    if index < 0 or index >= WEAPON_MODEL_PATHS.size() or not is_instance_valid(weapon_model_holder):
         return
     for child in weapon_model_holder.get_children():
         child.queue_free()
-
-    var cache_dir := OS.get_user_data_dir().path_join("weapon_models")
-    DirAccess.make_dir_recursive_absolute(cache_dir)
-    var cache_path := cache_dir.path_join("weapon_%d.glb" % index)
-    if FileAccess.file_exists(cache_path):
-        var cached_file := FileAccess.open(cache_path, FileAccess.READ)
-        if cached_file != null:
-            _instantiate_weapon_model_bytes(cached_file.get_buffer(cached_file.get_length()), index)
-            return
-
-    _show_weapon_model_fallback()
-    weapon_model_request_index = index
-    if weapon_model_request.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
-        weapon_model_request.cancel_request()
-    var error := weapon_model_request.request(WEAPON_MODEL_URLS[index])
-    if error != OK:
-        push_warning("Weapon model download could not start: %s" % error)
-
-func _on_weapon_model_request_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
-    var index := weapon_model_request_index
-    weapon_model_request_index = -1
-    if result != HTTPRequest.RESULT_SUCCESS or response_code != 200 or body.is_empty():
-        push_warning("Weapon model download failed; using the local fallback.")
-        return
-    var cache_dir := OS.get_user_data_dir().path_join("weapon_models")
-    DirAccess.make_dir_recursive_absolute(cache_dir)
-    var cache_file := FileAccess.open(cache_dir.path_join("weapon_%d.glb" % index), FileAccess.WRITE)
-    if cache_file != null:
-        cache_file.store_buffer(body)
-        cache_file.close()
-    if index == weapon_index:
-        _instantiate_weapon_model_bytes(body, index)
-
-func _instantiate_weapon_model_bytes(glb_bytes: PackedByteArray, index: int) -> void:
-    if index != weapon_index or not is_instance_valid(weapon_model_holder) or glb_bytes.is_empty():
-        return
-    var gltf := GLTFDocument.new()
-    var state := GLTFState.new()
-    var parse_error := gltf.append_from_buffer(glb_bytes, "", state)
-    if parse_error != OK:
-        push_warning("Weapon GLB parse failed: %s" % parse_error)
+    var asset_path: String = WEAPON_MODEL_PATHS[index]
+    if not ResourceLoader.exists(asset_path):
+        push_warning("Bundled weapon model is missing: " + asset_path)
         _show_weapon_model_fallback()
         return
-    var model := gltf.generate_scene(state)
-    if model == null:
+    var packed_model := load(asset_path) as PackedScene
+    if packed_model == null:
+        push_warning("Bundled weapon model could not be loaded: " + asset_path)
         _show_weapon_model_fallback()
         return
-    for child in weapon_model_holder.get_children():
-        child.queue_free()
+    var model := packed_model.instantiate()
     weapon_model_holder.add_child(model)
     var target_length: float = [0.88, 0.58, 0.98][index]
     var model_scale: float = target_length / WEAPON_MODEL_LENGTHS[index]
     model.scale = Vector3.ONE * model_scale
     model.position = Vector3(0.0, -0.12, 0.0)
     _position_muzzle_effects(index)
+
+func _show_weapon_model_fallback() -> void:
+    var placeholder := MeshInstance3D.new()
+    var mesh := BoxMesh.new()
+    mesh.size = Vector3(0.16, 0.16, 0.62)
+    placeholder.mesh = mesh
+    var material := StandardMaterial3D.new()
+    material.albedo_color = Color(0.12, 0.14, 0.16)
+    material.metallic = 0.75
+    material.roughness = 0.32
+    placeholder.material_override = material
+    weapon_model_holder.add_child(placeholder)
 
 func _position_muzzle_effects(index: int) -> void:
     var muzzle_z: float = [-1.18, -1.02, -1.24][index]
