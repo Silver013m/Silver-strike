@@ -388,7 +388,7 @@ func _process_authoritative_shot(shooter_id: int, weapon_index: int, pitch: floa
             var ray_query := PhysicsRayQueryParameters3D.create(origin, target_position)
             var game_node := get_parent()
             if game_node is Node3D:
-                var shooter_node = game_node.get("player") if shooter_id == local_player_id else null
+                var shooter_node = game_node.get("player")
                 if shooter_node is CollisionObject3D:
                     ray_query.exclude = [shooter_node.get_rid()]
                 var obstruction := game_node.get_world_3d().direct_space_state.intersect_ray(ray_query)
