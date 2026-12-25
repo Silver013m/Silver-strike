@@ -16,6 +16,16 @@ var game_over := false
 var spawn_timer := 0.0
 var game_mode := "SURVIVAL"
 var campaign_complete := false
+var campaign_mission := 0
+var unlocked_mission := 0
+const CAMPAIGN_DATA := [
+    {"title": "PERIMETER BREACH", "objective": "Clear the outer perimeter", "waves": 2, "boss_final": false},
+    {"title": "DEPOT RAID", "objective": "Eliminate hostiles inside the depot", "waves": 2, "boss_final": false},
+    {"title": "ARMORED THREAT", "objective": "Defeat the heavy target", "waves": 2, "boss_final": true},
+    {"title": "NIGHT WATCH", "objective": "Secure the night-shift sector", "waves": 3, "boss_final": false},
+    {"title": "LAST CHECKPOINT", "objective": "Push through the final defense", "waves": 3, "boss_final": false},
+    {"title": "SILVER STRIKE", "objective": "Defeat the final commander", "waves": 3, "boss_final": true}
+]
 var best_score := 0
 var pickup_counter := 0
 
@@ -39,11 +49,18 @@ func _process(delta: float) -> void:
         spawn_timer += delta
         if spawn_timer > 3.0:
             spawn_timer = 0.0
-            if game_mode == "MISSION" and wave >= 5:
-                campaign_complete = true
+            if game_mode == "MISSION" and wave >= int(CAMPAIGN_DATA[campaign_mission]["waves"]):
                 game_over = true
+                unlocked_mission = maxi(unlocked_mission, campaign_mission + 1)
                 _save_progress()
-                hud.show_campaign_complete()
+                if campaign_mission >= CAMPAIGN_DATA.size() - 1:
+                    campaign_complete = true
+                    hud.show_campaign_complete()
+                else:
+                    hud.show_mission_complete(
+                        str(CAMPAIGN_DATA[campaign_mission]["title"]),
+                        str(CAMPAIGN_DATA[campaign_mission]["objective"])
+                    )
             else:
                 start_next_wave()
 
@@ -183,7 +200,11 @@ func start_next_wave() -> void:
         return
     wave += 1
     var boss_wave := wave % 5 == 0
-    var regular_count := mini(3 + wave * 2, 18)
+    var mission_data: Dictionary = {}
+    if game_mode == "MISSION":
+        mission_data = CAMPAIGN_DATA[campaign_mission]
+        boss_wave = bool(mission_data["boss_final"]) and wave >= int(mission_data["waves"])
+    var regular_count := mini(3 + wave * 2 + (campaign_mission * 2 if game_mode == "MISSION" else 0), 18)
     var count := regular_count + (1 if boss_wave else 0)
     hud.set_message("BOSS WAVE %02d" % wave if boss_wave else "WAVE %02d INCOMING" % wave)
     enemies_left = count
@@ -226,11 +247,13 @@ func _load_progress() -> void:
     var cfg := ConfigFile.new()
     if cfg.load("user://silver_strike.cfg") == OK:
         best_score = int(cfg.get_value("stats", "best_score", 0))
+        unlocked_mission = clampi(int(cfg.get_value("campaign", "unlocked_mission", 0)), 0, CAMPAIGN_DATA.size() - 1)
 
 func _save_progress() -> void:
     best_score = maxi(best_score, score)
     var cfg := ConfigFile.new()
     cfg.set_value("stats", "best_score", best_score)
+    cfg.set_value("campaign", "unlocked_mission", unlocked_mission)
     cfg.save("user://silver_strike.cfg")
 
 func damage_player(amount: int) -> void:
@@ -255,10 +278,26 @@ func set_mode(mode_name: String) -> void:
     health = 100
     game_over = false
     campaign_complete = false
+    campaign_mission = 0
     spawn_timer = 0.0
     if is_instance_valid(hud):
         hud.message_label.text = ""
         hud.update_status()
+    start_next_wave()
+
+func start_next_mission() -> void:
+    if campaign_mission >= CAMPAIGN_DATA.size() - 1:
+        return
+    campaign_mission += 1
+    wave = 0
+    enemies_left = 0
+    health = 100
+    game_over = false
+    campaign_complete = false
+    spawn_timer = 0.0
+    if is_instance_valid(hud):
+        hud.update_status()
+        hud.set_message("MISSION %02d: %s" % [campaign_mission + 1, CAMPAIGN_DATA[campaign_mission]["title"]])
     start_next_wave()
 
 func restart_game() -> void:
