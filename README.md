@@ -188,7 +188,7 @@ The source files are being transferred from the v1.7 archive. Audio assets are n
 
 
 ## v3.2 — First-person weapon model loading
-- Added three bundled low-poly offline weapon models under `assets/weapons/`: a native Godot rifle scene plus SMG and Shotgun GLB models.
+- Added three bundled low-poly offline weapon models under `assets/weapons/`: three native Godot scenes for Rifle, SMG and Shotgun.
 - Player weapon switching now loads the matching model directly from `res://assets/weapons/`; runtime HTTP downloads and cache setup were removed.
 - Models use a compact gunmetal / steel / brass palette and are included in the repository, so weapon assets no longer require internet access.
 - A primitive fallback remains if a model cannot be imported.
@@ -232,3 +232,5 @@ The source files are being transferred from the v1.7 archive. Audio assets are n
 - Added a dedicated mobile sprint toggle; sprint changes movement speed and footstep cadence, and is automatically cancelled when aiming or crouching.
 
 - Replaced a malformed rifle GLB with a native, fully local Godot scene built from separate receiver, handguard, barrel, stock, magazine, grip and sight meshes. No network or binary import is required for the rifle model.
+
+- Replaced all malformed binary weapon imports with native `.tscn` scenes. The three weapons are built from local low-poly meshes and material resources, eliminating external GLB import dependency.
