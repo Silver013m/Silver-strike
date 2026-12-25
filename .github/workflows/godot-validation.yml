@@ -17,7 +17,7 @@ jobs:
           set -o pipefail
           docker run --rm -v "$GITHUB_WORKSPACE:/project" -w /project barichello/godot-ci:4.3 \
             godot --headless --editor --path /project --quit 2>&1 | tee godot-validation.log
-          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" godot-validation.log; then
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|ERROR:" godot-validation.log; then
             echo "Godot reported script or project parse errors."
             exit 1
           fi
