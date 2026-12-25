@@ -129,3 +129,12 @@ The source files are being transferred from the v1.7 archive. Audio assets are n
 - Standard enemies retain a more direct pressure approach; bosses retain their separate heavy-attack behavior.
 - This is lightweight steering behavior, not full navigation/pathfinding or cover-taking AI.
 - Godot runtime and Android device validation are still pending.
+
+
+## v2.5 — LAN team multiplayer foundation
+- Added a Godot ENet LAN session manager for local Wi-Fi / hotspot rooms.
+- Added all requested match capacities: 2, 4, 6, and 8 total players (1v1, 2v2, 3v3, 4v4).
+- Added host/join session methods, balanced automatic team assignment, manual team selection requests, roster synchronization, and disconnect handling.
+- The manager is attached to the game scene and is ready for the lobby and gameplay replication layer.
+- **Important:** this is the networking/session foundation only. The in-game lobby UI, remote player avatars, authoritative combat replication, and complete end-to-end multiplayer match are not implemented yet.
+- No Godot editor/runtime is available in this environment; script parsing, LAN connectivity, Android permissions, gameplay synchronization, and device testing remain pending.
