@@ -473,8 +473,12 @@ func _on_lan_match_state(state: Dictionary) -> void:
         hud.update_lan_match_state(state)
 
 func _on_lan_scores_changed(scores: Dictionary) -> void:
+    var health_data: Dictionary = scores.get("health", {})
+    if health_data.has(lan_session.local_player_id):
+        health = int(health_data[lan_session.local_player_id])
     if is_instance_valid(hud):
         hud.update_lan_scores(scores)
+        hud.update_status()
 
 func _on_lan_match_finished(winner_team: int, reason: String) -> void:
     game_over = true
