@@ -185,3 +185,8 @@ The source files are being transferred from the v1.7 archive. Audio assets are n
 - Added a match result screen with team totals and a return-to-menu action.
 - LAN rooms still use the same Wi-Fi network or hotspot, UDP port 24560, and manually entered host IP. Supported room sizes remain 2/4/6/8 players.
 - **Validation boundary:** these are source-code implementations only. Godot parsing/runtime, real multi-device LAN play, Android export/APK generation, and phone testing have not been completed. Movement is client-predicted with host-side bounds/speed validation; this is not a certified anti-cheat system.
+
+
+## v3.1 — LAN match-end RPC safety fix
+- Removed a redundant authority-only match-state RPC call from the match-finished callback. The callback runs locally on every peer, so only the host is allowed to publish authoritative state; match completion is already carried by the reliable `finish_match` RPC.
+- The previous v3.0 LAN feature set remains source-level only; real multi-device gameplay, Android export, and device testing are still required.
