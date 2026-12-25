@@ -16,6 +16,8 @@ var armor_material: StandardMaterial3D
 var team_material: StandardMaterial3D
 var boot_material: StandardMaterial3D
 var follows_parent := false
+var action_kick := 0.0
+var is_reloading := false
 
 func _ready() -> void:
     follows_parent = get_parent() is CharacterBody3D
@@ -156,15 +158,24 @@ func _process(delta: float) -> void:
         var distance := previous_position.distance_to(global_position)
         target_motion = clampf(distance / maxf(delta, 0.001) / 4.8, 0.0, 1.0)
     moving_amount = lerpf(moving_amount, target_motion, 1.0 - exp(-delta * 9.0))
+    action_kick = move_toward(action_kick, 0.0, delta * 1.9)
     animation_time += delta * lerpf(1.5, 9.5, moving_amount)
     var stride := sin(animation_time) * 0.48 * moving_amount
     left_leg.rotation.x = stride
     right_leg.rotation.x = -stride
-    left_arm.rotation.x = -stride * 0.55 - 0.12
-    right_arm.rotation.x = stride * 0.55 - 0.12
+    var reload_pose := 1.0 if is_reloading else 0.0
+    left_arm.rotation.x = -stride * 0.55 - 0.12 - reload_pose * 0.22
+    right_arm.rotation.x = stride * 0.55 - 0.12 - reload_pose * 0.52
     body_root.position.y = absf(sin(animation_time * 2.0)) * 0.035 * moving_amount
-    weapon_root.position.y = 0.02 + absf(sin(animation_time * 2.0)) * 0.018 * moving_amount
+    weapon_root.position.y = 0.02 + absf(sin(animation_time * 2.0)) * 0.018 * moving_amount + reload_pose * 0.07
+    weapon_root.rotation.x = action_kick + reload_pose * 0.34
     weapon_root.rotation.z = -0.10 + sin(animation_time * 0.5) * 0.025 * moving_amount
+
+func play_shot() -> void:
+    action_kick = minf(action_kick + 0.085, 0.22)
+
+func set_reloading(value: bool) -> void:
+    is_reloading = value
 
 func set_team(value: int) -> void:
     team = value
