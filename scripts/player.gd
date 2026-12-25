@@ -1,9 +1,9 @@
 extends CharacterBody3D
 
-const WEAPON_MODEL_URLS := [
-    "https://cdn.3dassets.dev/assets/28502/v1/model.glb",
-    "https://cdn.3dassets.dev/assets/27545/v1/model.glb",
-    "https://cdn.3dassets.dev/assets/27548/v1/model.glb"
+const WEAPON_MODEL_PATHS := [
+    "res://assets/weapons/rifle.glb",
+    "res://assets/weapons/smg.glb",
+    "res://assets/weapons/shotgun.glb"
 ]
 
 const SPEED := 5.2
@@ -69,8 +69,6 @@ func _ready() -> void:
         Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 var weapon_model_holder: Node3D
-var weapon_download_request: HTTPRequest
-var loading_weapon_index := -1
 
 func _make_weapon() -> void:
     weapon_root = Node3D.new()
@@ -101,65 +99,29 @@ func _make_weapon() -> void:
     muzzle_light.omni_range = 3.0
     muzzle_light.visible = false
     weapon_root.add_child(muzzle_light)
-    weapon_download_request = HTTPRequest.new()
-    weapon_download_request.timeout = 25.0
-    add_child(weapon_download_request)
-    weapon_download_request.request_completed.connect(_on_weapon_model_downloaded)
     _load_weapon_model(weapon_index)
 
 func _load_weapon_model(index: int) -> void:
-    if index < 0 or index >= WEAPON_MODEL_URLS.size():
+    if index < 0 or index >= WEAPON_MODEL_PATHS.size():
         return
     if not is_instance_valid(weapon_model_holder):
         return
     for child in weapon_model_holder.get_children():
         child.queue_free()
-    var cache_dir := "user://weapon_models"
-    DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(cache_dir))
-    var cache_path := cache_dir + "/weapon_" + str(index) + ".glb"
-    if FileAccess.file_exists(cache_path):
-        _instantiate_weapon_model(cache_path, index)
-        return
-    if loading_weapon_index != -1:
-        return
-    loading_weapon_index = index
-    var error := weapon_download_request.request(WEAPON_MODEL_URLS[index])
-    if error != OK:
-        loading_weapon_index = -1
-        _show_weapon_model_fallback()
-
-func _on_weapon_model_downloaded(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
-    var index := loading_weapon_index
-    loading_weapon_index = -1
-    if index < 0:
-        return
-    if result != HTTPRequest.RESULT_SUCCESS or response_code != 200 or body.size() < 16:
+    var model_path := WEAPON_MODEL_PATHS[index]
+    if not ResourceLoader.exists(model_path):
         _show_weapon_model_fallback()
         return
-    var cache_dir := "user://weapon_models"
-    DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(cache_dir))
-    var cache_path := cache_dir + "/weapon_" + str(index) + ".glb"
-    var file := FileAccess.open(cache_path, FileAccess.WRITE)
-    if file == null:
-        _show_weapon_model_fallback()
-        return
-    file.store_buffer(body)
-    file.close()
-    if index == weapon_index:
-        _instantiate_weapon_model(cache_path, index)
-    if index != weapon_index:
-        _load_weapon_model(weapon_index)
+    _instantiate_weapon_model(model_path, index)
 
 func _instantiate_weapon_model(path: String, index: int) -> void:
     if index != weapon_index or not is_instance_valid(weapon_model_holder):
         return
-    var gltf := GLTFDocument.new()
-    var state := GLTFState.new()
-    var error := gltf.append_from_file(path, state)
-    if error != OK:
+    var packed_scene := load(path) as PackedScene
+    if packed_scene == null:
         _show_weapon_model_fallback()
         return
-    var model := gltf.generate_scene(state)
+    var model := packed_scene.instantiate()
     if model == null:
         _show_weapon_model_fallback()
         return
