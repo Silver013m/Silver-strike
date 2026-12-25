@@ -444,7 +444,8 @@ func start_next_wave() -> void:
     if game_mode == "MISSION":
         mission_data = CAMPAIGN_DATA[campaign_mission]
         boss_wave = bool(mission_data["boss_final"]) and wave >= int(mission_data["waves"])
-    var regular_count := mini(3 + wave * 2 + (campaign_mission * 2 if game_mode == "MISSION" else 0), 18)
+    var enemy_limit := 12 if OS.has_feature("mobile") else 18
+    var regular_count := mini(3 + wave * 2 + (campaign_mission * 2 if game_mode == "MISSION" else 0), enemy_limit)
     var count := regular_count + (1 if boss_wave else 0)
     hud.set_message("BOSS WAVE %02d" % wave if boss_wave else "WAVE %02d INCOMING" % wave)
     enemies_left = count
