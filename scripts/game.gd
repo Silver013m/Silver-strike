@@ -54,6 +54,7 @@ func _ready() -> void:
     add_child(hud)
     hud.setup(self)
     lan_session.remote_player_state.connect(_on_remote_player_state)
+    lan_session.remote_player_action.connect(_on_remote_player_action)
     lan_session.roster_changed.connect(_on_lan_roster_changed)
     lan_session.pvp_message.connect(_on_pvp_event)
     lan_session.match_started.connect(_start_lan_match)
@@ -561,6 +562,24 @@ func _on_remote_player_state(peer_id: int, world_position: Vector3, yaw: float) 
     else:
         remote.global_position = world_position
         remote.rotation.y = yaw
+
+func _on_remote_player_action(peer_id: int, action: String, active: bool) -> void:
+    if not remote_avatars.has(peer_id) or not is_instance_valid(remote_avatars[peer_id]):
+        return
+    var avatar: Node = remote_avatars[peer_id]
+    match action:
+        "shoot":
+            if active and avatar.has_method("play_shot"):
+                avatar.call("play_shot")
+        "reload":
+            if avatar.has_method("set_reloading"):
+                avatar.call("set_reloading", active)
+        "crouch":
+            if avatar.has_method("set_crouched"):
+                avatar.call("set_crouched", active)
+        "jump":
+            if active and avatar.has_method("play_jump"):
+                avatar.call("play_jump")
 
 func _on_lan_roster_changed(roster: Dictionary) -> void:
     if is_instance_valid(hud) and hud.has_method("update_lan_roster"):
