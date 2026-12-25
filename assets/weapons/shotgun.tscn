@@ -1,0 +1,56 @@
+[gd_scene load_steps=11 format=3]
+
+[sub_resource type="StandardMaterial3D" id="Mat_Metal"]
+albedo_color = Color(0.09, 0.105, 0.12, 1)
+metallic = 0.78
+roughness = 0.32
+[sub_resource type="StandardMaterial3D" id="Mat_Black"]
+albedo_color = Color(0.025, 0.03, 0.035, 1)
+metallic = 0.2
+roughness = 0.72
+[sub_resource type="StandardMaterial3D" id="Mat_Wood"]
+albedo_color = Color(0.22, 0.12, 0.055, 1)
+roughness = 0.8
+[sub_resource type="BoxMesh" id="Receiver"]
+size = Vector3(0.16, 0.16, 0.42)
+[sub_resource type="BoxMesh" id="Barrel"]
+size = Vector3(0.065, 0.065, 0.62)
+[sub_resource type="BoxMesh" id="Pump"]
+size = Vector3(0.13, 0.12, 0.24)
+[sub_resource type="BoxMesh" id="Stock"]
+size = Vector3(0.14, 0.15, 0.3)
+[sub_resource type="BoxMesh" id="Grip"]
+size = Vector3(0.10, 0.22, 0.12)
+[sub_resource type="BoxMesh" id="Tube"]
+size = Vector3(0.07, 0.07, 0.42)
+[sub_resource type="BoxMesh" id="Sight"]
+size = Vector3(0.055, 0.065, 0.07)
+
+[node name="Shotgun" type="Node3D"]
+[node name="Receiver" type="MeshInstance3D" parent="."]
+mesh = SubResource("Receiver")
+material_override = SubResource("Mat_Metal")
+[node name="Barrel" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.025, -0.5)
+mesh = SubResource("Barrel")
+material_override = SubResource("Mat_Metal")
+[node name="Pump" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.02, -0.31)
+mesh = SubResource("Pump")
+material_override = SubResource("Mat_Black")
+[node name="Stock" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, 0.36)
+mesh = SubResource("Stock")
+material_override = SubResource("Mat_Wood")
+[node name="Grip" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.17, 0.12)
+mesh = SubResource("Grip")
+material_override = SubResource("Mat_Black")
+[node name="MagazineTube" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.09, -0.39)
+mesh = SubResource("Tube")
+material_override = SubResource("Mat_Metal")
+[node name="FrontSight" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.085, -0.78)
+mesh = SubResource("Sight")
+material_override = SubResource("Mat_Black")
