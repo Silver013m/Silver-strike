@@ -234,3 +234,5 @@ The source files are being transferred from the v1.7 archive. Audio assets are n
 - Replaced a malformed rifle GLB with a native, fully local Godot scene built from separate receiver, handguard, barrel, stock, magazine, grip and sight meshes. No network or binary import is required for the rifle model.
 
 - Replaced all malformed binary weapon imports with native `.tscn` scenes. The three weapons are built from local low-poly meshes and material resources, eliminating external GLB import dependency.
+
+- Headless smoke validation filters a known dummy-renderer `mesh_get_surface_count` warning while still failing on GDScript errors, parse failures and missing resources. Real visual validation still requires a rendered desktop/Android run.
