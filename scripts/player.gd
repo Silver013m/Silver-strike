@@ -12,6 +12,11 @@ var ammo := 30
 var max_ammo := 30
 var reserve_ammo := 120
 var weapon_index := 0
+var weapon_states := [
+    {"ammo": 30, "reserve": 120},
+    {"ammo": 40, "reserve": 160},
+    {"ammo": 8, "reserve": 48}
+]
 var weapons := [
     {"name": "RIFLE", "mag": 30, "reserve": 120, "damage": 34, "cooldown": 0.13, "reload": 1.5, "range": 80.0, "spread": 0.0},
     {"name": "SMG", "mag": 40, "reserve": 160, "damage": 20, "cooldown": 0.075, "reload": 1.35, "range": 62.0, "spread": 0.012},
@@ -253,8 +258,10 @@ func cycle_weapon() -> void:
 func switch_weapon(index: int) -> void:
     if index < 0 or index >= weapons.size() or index == weapon_index or reloading:
         return
+    weapon_states[weapon_index]["ammo"] = ammo
+    weapon_states[weapon_index]["reserve"] = reserve_ammo
     weapon_index = index
-    _apply_weapon_stats(true)
+    _apply_weapon_stats(false)
     if is_instance_valid(game.hud):
         game.hud.set_message(str(weapons[weapon_index]["name"]))
         game.hud.update_status()
@@ -262,11 +269,10 @@ func switch_weapon(index: int) -> void:
 func _apply_weapon_stats(refill: bool) -> void:
     var data: Dictionary = weapons[weapon_index]
     max_ammo = int(data["mag"])
-    reserve_ammo = int(data["reserve"])
     if refill:
-        ammo = max_ammo
-    else:
-        ammo = max_ammo
+        weapon_states[weapon_index]["ammo"] = max_ammo
+    ammo = int(weapon_states[weapon_index]["ammo"])
+    reserve_ammo = int(weapon_states[weapon_index]["reserve"])
     fire_cooldown = 0.0
     if is_instance_valid(weapon_root):
         weapon_root.scale = Vector3(1.0, 1.0, 1.0) if weapon_index == 0 else (Vector3(0.92, 0.92, 0.82) if weapon_index == 1 else Vector3(1.18, 1.12, 0.9))
