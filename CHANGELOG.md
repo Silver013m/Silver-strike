@@ -144,3 +144,12 @@ Validation: GitHub source review only. Godot parsing, runtime behavior, Android 
 - Added simple player health and elimination point tracking; eliminated players are restored to full health and the host broadcasts the score/event.
 - This is a prototype hitscan layer: cover/obstacle occlusion, authoritative ammo/reload, spawn protection, full respawn flow, match start/end, and polished scoreboard are not implemented.
 - Godot parsing, runtime, multi-device LAN and Android testing remain pending.
+
+
+## v2.9 — LAN match launch and team deployment
+- Added a host-authoritative Start Team Match request over the existing ENet session.
+- The host refuses to start unless at least two players are connected and both Blue and Red teams have at least one player.
+- The lobby start control is enabled only for the host when those readiness checks pass; clients see a waiting state.
+- Starting the match closes the lobby on all peers, enters LAN match mode, and deploys Blue and Red players at opposite ends of the arena.
+- **Still incomplete:** match timer/score limit, match-end and victory screen, polished live scoreboard, respawn protection, authoritative movement and ammo/reload, and obstacle line-of-sight are not implemented.
+- Source-level update only. Godot parsing/runtime, LAN multi-device connectivity, Android export, and phone testing remain pending.
