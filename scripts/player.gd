@@ -137,7 +137,7 @@ func _on_weapon_model_downloaded(result: int, response_code: int, _headers: Pack
         _show_weapon_model_fallback()
         return
     var cache_dir := "user://weapon_models"
-    DirAccess.make_dir_recursive_absolute(cache_dir)
+    DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(cache_dir))
     var cache_path := cache_dir + "/weapon_" + str(index) + ".glb"
     var file := FileAccess.open(cache_path, FileAccess.WRITE)
     if file == null:
