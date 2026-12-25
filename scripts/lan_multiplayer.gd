@@ -54,14 +54,20 @@ func _process(delta: float) -> void:
             respawn_timers.erase(peer_id)
             _respawn_peer(int(peer_id))
     for peer_id in reload_finish_times.keys():
-        if Time.get_ticks_msec() / 1000.0 >= float(reload_finish_times[peer_id]):
+        var reload_data: Dictionary = reload_finish_times[peer_id]
+        if Time.get_ticks_msec() / 1000.0 >= float(reload_data.get("finish", 0.0)):
             reload_finish_times.erase(peer_id)
-            var ammo_state: Dictionary = player_ammo.get(peer_id, {})
-            var weapon_index := int(ammo_state.get("weapon", 0))
+            var weapon_index := int(reload_data.get("weapon", 0))
+            var ammo_state: Dictionary = player_ammo.get(peer_id, {"ammo": [30, 40, 8], "reserve": [120, 160, 48]})
             var mags := [30, 40, 8]
-            var reserves := [120, 160, 48]
-            ammo_state["ammo"] = int(mags[weapon_index])
-            ammo_state["reserve"] = int(reserves[weapon_index])
+            var ammo_list: Array = ammo_state.get("ammo", [30, 40, 8])
+            var reserve_list: Array = ammo_state.get("reserve", [120, 160, 48])
+            var needed := maxi(0, int(mags[weapon_index]) - int(ammo_list[weapon_index]))
+            var loaded := mini(needed, int(reserve_list[weapon_index]))
+            ammo_list[weapon_index] = int(ammo_list[weapon_index]) + loaded
+            reserve_list[weapon_index] = int(reserve_list[weapon_index]) - loaded
+            ammo_state["ammo"] = ammo_list
+            ammo_state["reserve"] = reserve_list
             player_ammo[peer_id] = ammo_state
     for peer_id in spawn_protection.keys():
         spawn_protection[peer_id] = maxf(0.0, float(spawn_protection[peer_id]) - delta)
@@ -294,7 +300,7 @@ func _store_player_state(peer_id: int, world_position: Vector3, yaw: float) -> v
     player_yaws[peer_id] = wrapf(yaw, -PI, PI)
 
 func _initialize_player_ammo(peer_id: int) -> void:
-    player_ammo[peer_id] = {"weapon": 0, "ammo": 30, "reserve": 120}
+    player_ammo[peer_id] = {"ammo": [30, 40, 8], "reserve": [120, 160, 48]}
 
 func request_reload(weapon_index: int) -> void:
     if multiplayer.multiplayer_peer == null or weapon_index < 0 or weapon_index > 2:
@@ -312,16 +318,14 @@ func submit_reload(weapon_index: int) -> void:
 func _process_reload_request(peer_id: int, weapon_index: int) -> void:
     if not match_active or not player_roster.has(peer_id) or reload_finish_times.has(peer_id):
         return
-    var ammo_state: Dictionary = player_ammo.get(peer_id, {"weapon": weapon_index, "ammo": 0, "reserve": 0})
+    var ammo_state: Dictionary = player_ammo.get(peer_id, {"ammo": [30, 40, 8], "reserve": [120, 160, 48]})
     var mags := [30, 40, 8]
-    var ammo := int(ammo_state.get("ammo", 0))
-    var reserve := int(ammo_state.get("reserve", 0))
-    if ammo >= int(mags[weapon_index]) or reserve <= 0:
+    var ammo_list: Array = ammo_state.get("ammo", [30, 40, 8])
+    var reserve_list: Array = ammo_state.get("reserve", [120, 160, 48])
+    if int(ammo_list[weapon_index]) >= int(mags[weapon_index]) or int(reserve_list[weapon_index]) <= 0:
         return
-    ammo_state["weapon"] = weapon_index
-    player_ammo[peer_id] = ammo_state
     var reloads := [1.5, 1.35, 1.8]
-    reload_finish_times[peer_id] = Time.get_ticks_msec() / 1000.0 + float(reloads[weapon_index])
+    reload_finish_times[peer_id] = {"weapon": weapon_index, "finish": Time.get_ticks_msec() / 1000.0 + float(reloads[weapon_index])}
 
 func request_shot(weapon_index: int, pitch: float) -> void:
     if multiplayer.multiplayer_peer == null:
@@ -350,11 +354,12 @@ func _process_authoritative_shot(shooter_id: int, weapon_index: int, pitch: floa
     if now - previous < cooldowns[weapon_index]:
         return
     shot_cooldowns[shooter_id] = now
-    var ammo_state: Dictionary = player_ammo.get(shooter_id, {"weapon": weapon_index, "ammo": 0, "reserve": 0})
-    if int(ammo_state.get("ammo", 0)) <= 0:
+    var ammo_state: Dictionary = player_ammo.get(shooter_id, {"ammo": [30, 40, 8], "reserve": [120, 160, 48]})
+    var ammo_list: Array = ammo_state.get("ammo", [30, 40, 8])
+    if int(ammo_list[weapon_index]) <= 0:
         return
-    ammo_state["weapon"] = weapon_index
-    ammo_state["ammo"] = int(ammo_state.get("ammo", 0)) - 1
+    ammo_list[weapon_index] = int(ammo_list[weapon_index]) - 1
+    ammo_state["ammo"] = ammo_list
     player_ammo[shooter_id] = ammo_state
     var shooter_team := get_team_for_peer(shooter_id)
     var origin: Vector3 = player_positions[shooter_id] + Vector3(0.0, 1.45, 0.0)
