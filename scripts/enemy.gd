@@ -28,6 +28,8 @@ var vest_mesh: MeshInstance3D
 var hit_audio: AudioStreamPlayer3D
 var separation_strength := 1.35
 var preferred_distance := 1.35
+var flank_side := 1.0
+var tactical_phase := 0.0
 
 const BODY_COLOR := Color(0.16, 0.21, 0.19)
 const HEAD_COLOR := Color(0.34, 0.36, 0.34)
@@ -105,6 +107,7 @@ func _ready() -> void:
         body_material.albedo_color = Color(0.20, 0.10, 0.085)
         head_material.albedo_color = Color(0.52, 0.20, 0.12)
     elif is_flanker:
+        flank_side = -1.0 if global_position.x < 0.0 else 1.0
         speed *= 1.28
         attack_damage = 6
         preferred_distance = 1.7
@@ -185,7 +188,8 @@ func _physics_process(delta: float) -> void:
         strafe_phase += delta * (2.4 if is_flanker else 1.8)
         var dir := flat.normalized()
         var side := Vector3(-dir.z, 0, dir.x)
-        var orbit_strength := 0.9 if is_flanker else (0.08 if is_boss else 0.28)
+        var orbit_strength := 0.42 if is_flanker else (0.08 if is_boss else 0.18)
+        tactical_phase += delta * (0.7 if is_flanker else 0.35)
         var separation := Vector3.ZERO
         var neighbors := get_tree().get_nodes_in_group("silver_enemies")
         for other in neighbors:
@@ -200,6 +204,9 @@ func _physics_process(delta: float) -> void:
             separation = separation.normalized() * separation_strength
         var weave := side * sin(strafe_phase) * orbit_strength
         var approach := dir
+        if is_flanker:
+            var flank_goal := (dir + side * flank_side * 0.72).normalized()
+            approach = flank_goal
         if distance < preferred_distance:
             approach = -dir * 0.35
         var desired := (approach + weave + separation).normalized() * speed
