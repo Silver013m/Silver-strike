@@ -339,7 +339,7 @@ func _refresh_lan_scoreboard() -> void:
     var blue := int(team_scores.get(0, 0))
     var red := int(team_scores.get(1, 0))
     var seconds := maxi(0, int(ceil(float(lan_state_cache.get("time_left", 300.0)))))
-    var lines: Array[String] = ["TEAM MATCH", "BLUE  %02d   —   RED  %02d" % [blue, red], "TIME  %02d:%02d" % [seconds / 60, seconds % 60]]
+    var lines: Array[String] = ["TEAM MATCH", "BLUE  %02d   —   RED  %02d" % [blue, red], "TIME  %02d:%02d" % [int(seconds / 60), seconds % 60]]
     var players: Dictionary = lan_scores_cache.get("players", {})
     var health: Dictionary = lan_scores_cache.get("health", {})
     for peer_id in lan_roster_cache.keys():
