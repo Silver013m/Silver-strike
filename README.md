@@ -228,3 +228,5 @@ The source files are being transferred from the v1.7 archive. Audio assets are n
 
 - Enemy steering now performs short forward/side ray checks and chooses a clear lateral route around nearby obstacles instead of pressing directly into walls or crates. This is lightweight local avoidance, not full tactical cover/pathfinding.
 - GitHub Actions now includes a headless gameplay smoke run after editor parsing; it catches startup/runtime script errors but does not replace real Android or LAN device tests.
+
+- Added a dedicated mobile sprint toggle; sprint changes movement speed and footstep cadence, and is automatically cancelled when aiming or crouching.
