@@ -24,6 +24,37 @@ jobs:
           test -s assets/weapons/models/smg.glb
           test -s assets/weapons/models/shotgun.glb
           printf "Weapon models downloaded and ready for offline APK packaging.\n"
+
+      - name: Convert weapon models for Godot 4.3
+        run: |
+          npm install --no-save @gltf-transform/core@4 @gltf-transform/extensions@4 @gltf-transform/functions@4 meshoptimizer
+          node --input-type=module <<'NODE'
+          import { NodeIO } from '@gltf-transform/core';
+          import { EXTMeshoptCompression } from '@gltf-transform/extensions';
+          import { dequantize } from '@gltf-transform/functions';
+          import { MeshoptDecoder } from 'meshoptimizer';
+          await MeshoptDecoder.ready;
+          const io = new NodeIO()
+            .registerExtensions([EXTMeshoptCompression])
+            .registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+          for (const path of [
+            'assets/weapons/models/rifle.glb',
+            'assets/weapons/models/smg.glb',
+            'assets/weapons/models/shotgun.glb'
+          ]) {
+            const doc = await io.read(path);
+            await doc.transform(dequantize());
+            for (const ext of doc.getRoot().listExtensionsUsed()) {
+              if (ext.extensionName === 'EXT_meshopt_compression') ext.dispose();
+            }
+            await io.write(path, doc);
+            console.log('Converted for Godot 4.3:', path);
+          }
+          NODE
+          for model in assets/weapons/models/*.glb; do
+            test -s "$model"
+            echo "Converted $(basename "$model"): $(stat -c%s "$model") bytes"
+          done
       - name: Parse Godot project
         run: |
           set -o pipefail
