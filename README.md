@@ -205,3 +205,12 @@ The source files are being transferred from the v1.7 archive. Audio assets are n
 - License: CC0 1.0 (license text is included at `assets/characters/WRAD_ARMS_LICENSE.txt`).
 - The GLB is bundled as base64 text at `assets/characters/arms.glb.base64` and decoded locally at runtime; no network connection is required.
 - The model is attached to the player camera as a first-person viewmodel. Its exact hand-to-weapon alignment, pose, and scale still require an in-engine visual check.
+
+
+## Visual combat and character pass
+- Replaced remote LAN player capsules with an articulated low-poly tactical soldier, including helmet, face shield, plate carrier, pouches, rear backpack, boots, team markings and a carried rifle silhouette.
+- Remote player transforms are interpolated and the soldier rig animates its stride and weapon sway.
+- Improved first-person weapon handling with per-weapon recoil, camera kick, reload pose, ejected brass, bullet impact sparks and distance-based damage falloff.
+- Added tactical gear to enemies, hit reactions and a fall-down death animation.
+- Expanded the industrial arena with perimeter service pipes, overhead steel trusses, floor joints, hazard markings, storage crates, ventilation grilles, warning lights, debris and subtle atmospheric fog.
+- Visual proportions, imported armature pose, muzzle alignment, and all combat animations still need in-engine visual verification on the target Android device.
