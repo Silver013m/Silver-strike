@@ -204,7 +204,7 @@ The source files are being transferred from the v1.7 archive. Audio assets are n
 - Source: https://github.com/wwwriks/wrad-arms
 - License: CC0 1.0 (license text is included at `assets/characters/WRAD_ARMS_LICENSE.txt`).
 - The GLB is bundled as base64 text at `assets/characters/arms.glb.base64` and decoded locally at runtime; no network connection is required.
-- The model is attached to the player camera as a first-person viewmodel. Its exact hand-to-weapon alignment, pose, and scale still require an in-engine visual check.
+- The model is attached to the first-person weapon rig. Its exact hand-to-weapon alignment, pose, and scale still require an in-engine visual check.
 
 
 ## Visual combat and character pass
@@ -214,3 +214,5 @@ The source files are being transferred from the v1.7 archive. Audio assets are n
 - Added tactical gear to enemies, hit reactions and a fall-down death animation.
 - Expanded the industrial arena with perimeter service pipes, overhead steel trusses, floor joints, hazard markings, storage crates, ventilation grilles, warning lights, debris and subtle atmospheric fog.
 - Visual proportions, imported armature pose, muzzle alignment, and all combat animations still need in-engine visual verification on the target Android device.
+
+- Added an optional third-person rear camera view; use the on-screen **VIEW 1P / VIEW 3P** control (or press **V** on desktop) to switch views. A SpringArm camera helps keep the third-person camera from clipping through nearby geometry.
