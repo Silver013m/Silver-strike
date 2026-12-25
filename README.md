@@ -145,7 +145,7 @@ The source files are being transferred from the v1.7 archive. Audio assets are n
 - Added LAN lobby controls for creating a room, entering the host IP, selecting 2/4/6/8 total-player capacities, and choosing Blue or Red team.
 - Added a live roster/team count display and connection status messages.
 - LAN uses the same local Wi-Fi network or a phone hotspot and UDP port 24560. Players currently enter the host's local IP manually; automatic room discovery is not included.
-- The Start Match action remains intentionally disabled until replicated player movement, authoritative PvP damage, match scoring, and end-of-match handling are implemented.
+- At v2.6 the Start Match action was intentionally disabled; see v2.9 below for the first host-validated launch flow.
 - This UI and networking code have not been parsed or run in Godot and have not been tested on Android devices.
 
 
@@ -154,7 +154,7 @@ The source files are being transferred from the v1.7 archive. Audio assets are n
 - Added periodic player position and yaw updates over the existing ENet session.
 - The host relays connected clients' position updates to the room; disconnected players are removed from the remote-avatar view.
 - Position values are bounded to the arena area before the host relays them.
-- **Scope:** this is an early movement-visualization layer only. It does not yet provide authoritative movement validation, player-versus-player shooting/damage, match scoring, respawns, or match completion. The Start Match control remains disabled.
+- **Scope:** this is an early movement-visualization layer only. It does not yet provide authoritative movement validation, player-versus-player shooting/damage, match scoring, respawns, or match completion. At that stage, the Start Match control remained disabled; this was superseded by v2.9.
 - Godot parsing/runtime, LAN multi-device testing, Android export, and device testing remain pending.
 
 
@@ -165,3 +165,12 @@ The source files are being transferred from the v1.7 archive. Audio assets are n
 - Added simple player health and elimination point tracking; eliminated players are restored to full health and the host broadcasts the score/event.
 - This is a prototype hitscan layer: cover/obstacle occlusion, authoritative ammo/reload, spawn protection, full respawn flow, match start/end, and polished scoreboard are not implemented.
 - Godot parsing, runtime, multi-device LAN and Android testing remain pending.
+
+
+## v2.9 — LAN match launch and team deployment
+- Added a host-authoritative Start Team Match request over the existing ENet session.
+- The host refuses to start unless at least two players are connected and both Blue and Red teams have at least one player.
+- The lobby start control is enabled only for the host when those readiness checks pass; clients see a waiting state.
+- Starting the match closes the lobby on all peers, enters LAN match mode, and deploys Blue and Red players at opposite ends of the arena.
+- **Still incomplete:** match timer/score limit, match-end and victory screen, polished live scoreboard, respawn protection, authoritative movement and ammo/reload, and obstacle line-of-sight are not implemented.
+- Source-level update only. Godot parsing/runtime, LAN multi-device connectivity, Android export, and phone testing remain pending.
