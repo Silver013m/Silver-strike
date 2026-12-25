@@ -6,6 +6,7 @@ const HUD_SCRIPT = preload("res://scripts/hud.gd")
 const BARREL_SCRIPT = preload("res://scripts/explosive_barrel.gd")
 const PICKUP_SCRIPT = preload("res://scripts/pickup.gd")
 const LAN_SCRIPT = preload("res://scripts/lan_multiplayer.gd")
+const LAN_AVATAR_SCRIPT = preload("res://scripts/lan_avatar.gd")
 
 var player: CharacterBody3D
 var hud: CanvasLayer
@@ -33,6 +34,8 @@ var active_environment: Environment
 var sun_light: DirectionalLight3D
 var mission_setpiece: Node3D
 var lan_session: Node
+var remote_avatars: Dictionary = {}
+var lan_state_timer := 0.0
 
 func _ready() -> void:
     lan_session = Node.new()
@@ -49,10 +52,17 @@ func _ready() -> void:
     hud.set_script(HUD_SCRIPT)
     add_child(hud)
     hud.setup(self)
+    lan_session.remote_player_state.connect(_on_remote_player_state)
+    lan_session.roster_changed.connect(_on_lan_roster_changed)
     game_over = true
     hud.show_main_menu()
 
 func _process(delta: float) -> void:
+    if lan_session != null and multiplayer.multiplayer_peer != null and is_instance_valid(player) and not game_over:
+        lan_state_timer += delta
+        if lan_state_timer >= 0.05:
+            lan_state_timer = 0.0
+            lan_session.publish_player_state(player.global_position, player.rotation.y)
     if game_over:
         return
     if enemies_left <= 0:
@@ -397,3 +407,28 @@ func start_next_mission() -> void:
 
 func restart_game() -> void:
     get_tree().reload_current_scene()
+
+
+func _on_remote_player_state(peer_id: int, world_position: Vector3, yaw: float) -> void:
+    if not remote_avatars.has(peer_id) or not is_instance_valid(remote_avatars[peer_id]):
+        var avatar := Node3D.new()
+        avatar.name = "RemotePlayer_%d" % peer_id
+        avatar.set_script(LAN_AVATAR_SCRIPT)
+        avatar.set("team", lan_session.get_team_for_peer(peer_id))
+        add_child(avatar)
+        remote_avatars[peer_id] = avatar
+    var remote: Node3D = remote_avatars[peer_id]
+    remote.global_position = world_position
+    remote.rotation.y = yaw
+
+func _on_lan_roster_changed(roster: Dictionary) -> void:
+    for peer_id in remote_avatars.keys():
+        if not roster.has(peer_id):
+            if is_instance_valid(remote_avatars[peer_id]):
+                remote_avatars[peer_id].queue_free()
+            remote_avatars.erase(peer_id)
+    for peer_id in roster.keys():
+        if peer_id == lan_session.local_player_id:
+            continue
+        if remote_avatars.has(peer_id) and is_instance_valid(remote_avatars[peer_id]):
+            remote_avatars[peer_id].set("team", int(roster[peer_id].get("team", 0)))
