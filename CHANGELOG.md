@@ -118,3 +118,11 @@ Validation: GitHub source review only. Godot parsing, runtime behavior, Android 
 - Standard enemy movement and boss attack behavior remain separate.
 - Full navigation/pathfinding and cover-taking are not included in this pass.
 - Source-level change only; Godot parsing, gameplay and Android export remain unverified.
+
+
+## v2.4 — Ranged enemy role
+- Added a ranged enemy variant with a visible attack wind-up before firing.
+- Ranged attacks use a physics ray check and only damage the player when the line of sight reaches the player collider.
+- Ranged units try to hold a medium distance and strafe instead of rushing directly into melee.
+- Wave spawning now mixes ranged units with standard enemies and flankers.
+- Source-level changes only; Godot parsing, live combat, Android export and device testing remain pending.
