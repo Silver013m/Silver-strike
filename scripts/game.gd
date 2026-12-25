@@ -55,6 +55,7 @@ func _ready() -> void:
     lan_session.remote_player_state.connect(_on_remote_player_state)
     lan_session.roster_changed.connect(_on_lan_roster_changed)
     lan_session.pvp_message.connect(_on_pvp_event)
+    lan_session.match_started.connect(_start_lan_match)
     game_over = true
     hud.show_main_menu()
 
@@ -434,6 +435,30 @@ func _on_lan_roster_changed(roster: Dictionary) -> void:
         if remote_avatars.has(peer_id) and is_instance_valid(remote_avatars[peer_id]):
             remote_avatars[peer_id].set_team(int(roster[peer_id].get("team", 0)))
 
+
+func _start_lan_match() -> void:
+    for child in get_children():
+        if child is CharacterBody3D and child != player:
+            child.queue_free()
+    game_mode = "LAN TEAM MATCH"
+    wave = 0
+    enemies_left = 0
+    score = 0
+    health = 100
+    game_over = false
+    campaign_complete = false
+    spawn_timer = 0.0
+    var team := lan_session.get_team_for_peer(lan_session.local_player_id)
+    var side := 1.0 if team == 0 else -1.0
+    var lane := float((lan_session.local_player_id % 3) - 1) * 1.8
+    player.global_position = Vector3(lane, 1.0, side * 11.0)
+    player.rotation.y = 0.0 if team == 0 else PI
+    lan_state_timer = 0.0
+    if is_instance_valid(hud):
+        hud.close_lan_lobby()
+        hud.mode_button.text = "LAN MATCH"
+        hud.set_message("BLUE TEAM" if team == 0 else "RED TEAM")
+        hud.update_status()
 
 func _on_pvp_event(message: String) -> void:
     if is_instance_valid(hud):
