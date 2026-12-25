@@ -9,6 +9,9 @@ const WEAPON_MODEL_PATHS := [
 const SPEED := 5.2
 const MOUSE_SENS := 0.0022
 var camera: Camera3D
+var camera_rig: SpringArm3D
+var third_person_visual: Node3D
+var third_person_enabled := false
 var pitch := 0.0
 var move_input := Vector2.ZERO
 var touch_look := Vector2.ZERO
@@ -54,13 +57,20 @@ func _ready() -> void:
     capsule.height = 1.8
     collision.shape = capsule
     add_child(collision)
+    camera_rig = SpringArm3D.new()
+    camera_rig.position = Vector3(0.0, 0.62, 0.0)
+    camera_rig.spring_length = 0.0
+    camera_rig.margin = 0.12
+    camera_rig.collision_mask = 1
+    add_child(camera_rig)
     camera = Camera3D.new()
-    camera.position = Vector3(0, 0.62, 0)
+    camera.position = Vector3.ZERO
     camera.fov = 82.0
     camera.current = true
-    add_child(camera)
+    camera_rig.add_child(camera)
     _make_weapon()
     _make_first_person_arms()
+    _make_third_person_visual()
     _apply_weapon_stats(false)
     shot_audio = AudioStreamPlayer.new()
     shot_audio.stream = load("res://audio/rifle_shot.wav")
@@ -74,6 +84,38 @@ func _ready() -> void:
         Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 var first_person_arms: Node3D
+
+
+func _make_third_person_visual() -> void:
+    third_person_visual = Node3D.new()
+    third_person_visual.name = "ThirdPersonSoldier"
+    third_person_visual.set_script(load("res://scripts/lan_avatar.gd"))
+    add_child(third_person_visual)
+    _set_visual_layer_recursive(third_person_visual, 2)
+
+func _set_visual_layer_recursive(node: Node, layer_mask: int) -> void:
+    if node is VisualInstance3D:
+        node.layers = layer_mask
+    for child in node.get_children():
+        _set_visual_layer_recursive(child, layer_mask)
+
+func toggle_view() -> void:
+    third_person_enabled = not third_person_enabled
+    if third_person_enabled:
+        camera_rig.spring_length = 3.8
+        camera_rig.position = Vector3(0.0, 1.42, 0.0)
+        camera.cull_mask = 3
+        weapon_root.visible = false
+        camera.fov = 76.0
+        game.hud.set_message("THIRD PERSON")
+    else:
+        camera_rig.spring_length = 0.0
+        camera_rig.position = Vector3(0.0, 0.62, 0.0)
+        camera.cull_mask = 1
+        weapon_root.visible = true
+        camera.fov = 82.0
+        game.hud.set_message("FIRST PERSON")
+    camera.rotation.x = pitch
 
 func _make_first_person_arms() -> void:
     first_person_arms = Node3D.new()
@@ -207,6 +249,8 @@ func _unhandled_input(event: InputEvent) -> void:
             cycle_weapon()
         elif event.keycode == KEY_R:
             start_reload()
+        elif event.keycode == KEY_V:
+            toggle_view()
     if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
         rotate_y(-event.relative.x * MOUSE_SENS)
         pitch = clampf(pitch - event.relative.y * MOUSE_SENS, -1.35, 1.35)
