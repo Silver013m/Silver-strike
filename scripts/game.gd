@@ -303,6 +303,7 @@ func start_next_wave() -> void:
         enemy.speed = minf(1.8 + float(wave - 1) * 0.10, 3.0)
         enemy.hp = 100 + mini(wave - 1, 8) * 8
         enemy.is_flanker = i % 3 == 2
+        enemy.is_ranged = i % 4 == 1 and not enemy.is_flanker
         add_child(enemy)
     if boss_wave:
         var boss := CharacterBody3D.new()
