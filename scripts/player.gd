@@ -296,7 +296,7 @@ func _instantiate_weapon_model_bytes(glb_bytes: PackedByteArray, index: int) -> 
         child.queue_free()
     weapon_model_holder.add_child(model)
     var target_length: float = [0.88, 0.58, 0.98][index]
-    var model_scale := target_length / WEAPON_MODEL_LENGTHS[index]
+    var model_scale: float = target_length / WEAPON_MODEL_LENGTHS[index]
     model.scale = Vector3.ONE * model_scale
     model.position = Vector3(0.0, -0.12, 0.0)
     _position_muzzle_effects(index)
