@@ -21,6 +21,7 @@ var health_bar: ProgressBar
 var pause_button: Button
 var mode_button: Button
 var view_button: Button
+var aim_button: Button
 var paused := false
 var menu_overlay: ColorRect
 var menu_panel: Panel
@@ -145,7 +146,7 @@ func setup(owner) -> void:
 func _layout_hud() -> void:
     if not is_instance_valid(root) or not is_instance_valid(status_label) or not is_instance_valid(health_bar) or not is_instance_valid(message_label):
         return
-    if not is_instance_valid(joystick) or not is_instance_valid(fire_button) or not is_instance_valid(reload_button) or not is_instance_valid(weapon_button) or not is_instance_valid(pause_button) or not is_instance_valid(mode_button) or not is_instance_valid(view_button):
+    if not is_instance_valid(joystick) or not is_instance_valid(fire_button) or not is_instance_valid(reload_button) or not is_instance_valid(weapon_button) or not is_instance_valid(pause_button) or not is_instance_valid(mode_button) or not is_instance_valid(view_button) or not is_instance_valid(aim_button):
         return
     var viewport_size := get_viewport().get_visible_rect().size
     var scale_factor := clampf(minf(viewport_size.x / 960.0, viewport_size.y / 540.0), 0.72, 1.15)
@@ -181,6 +182,8 @@ func _layout_hud() -> void:
     mode_button.size = Vector2(92.0, 42.0) * scale_factor
     view_button.position = Vector2(-252.0, 14.0) * scale_factor
     view_button.size = Vector2(88.0, 42.0) * scale_factor
+    aim_button.position = Vector2(-260.0, -70.0) * scale_factor
+    aim_button.size = Vector2(112.0, 42.0) * scale_factor
     if is_instance_valid(lan_score_label):
         lan_score_label.position = Vector2(-250.0 * scale_factor, 70.0 * scale_factor)
         lan_score_label.size = Vector2(232.0 * scale_factor, 160.0 * scale_factor)
@@ -228,6 +231,12 @@ func _make_controls() -> void:
     weapon_button.anchor_top = 1
     weapon_button.anchor_bottom = 1
     weapon_button.pressed.connect(func(): game.player.cycle_weapon())
+    aim_button = _make_button("AIM", Vector2(-260, -70), Vector2(112, 42))
+    aim_button.anchor_left = 1
+    aim_button.anchor_right = 1
+    aim_button.anchor_top = 1
+    aim_button.anchor_bottom = 1
+    aim_button.pressed.connect(func(): game.player.toggle_aim())
 
 func _make_button(caption: String, pos: Vector2, dimensions: Vector2) -> Button:
     var button := Button.new()
@@ -300,6 +309,10 @@ func _toggle_pause() -> void:
     pause_button.text = "▶" if paused else "Ⅱ"
     message_label.text = "PAUSED — TAP PLAY" if paused else ""
 
+
+func set_aim_label(active: bool) -> void:
+    if is_instance_valid(aim_button):
+        aim_button.text = "AIM ON" if active else "AIM"
 
 func set_view_mode_label(third_person: bool) -> void:
     if is_instance_valid(view_button):
