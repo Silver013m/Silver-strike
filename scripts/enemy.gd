@@ -7,6 +7,9 @@ var speed := 1.8
 var dead := false
 var is_boss := false
 var is_flanker := false
+var is_ranged := false
+var ranged_windup := 0.0
+var ranged_cooldown := 2.4
 var attack_damage := 8
 var strafe_phase := 0.0
 var anim_time := 0.0
@@ -28,6 +31,7 @@ var vest_mesh: MeshInstance3D
 var hit_audio: AudioStreamPlayer3D
 var separation_strength := 1.35
 var preferred_distance := 1.35
+var ranged_warning: MeshInstance3D
 var flank_side := 1.0
 
 const BODY_COLOR := Color(0.16, 0.21, 0.19)
@@ -112,6 +116,26 @@ func _ready() -> void:
         preferred_distance = 1.7
         separation_strength = 1.7
         body_material.albedo_color = Color(0.12, 0.18, 0.25)
+    elif is_ranged:
+        speed *= 0.88
+        attack_damage = 9
+        preferred_distance = 8.5
+        separation_strength = 1.5
+        ranged_cooldown = randf_range(1.4, 2.2)
+        ranged_warning = MeshInstance3D.new()
+        var warning_sphere := SphereMesh.new()
+        warning_sphere.radius = 0.16
+        warning_sphere.height = 0.32
+        ranged_warning.mesh = warning_sphere
+        ranged_warning.position = Vector3(0, 1.25, 0)
+        var ranged_mat := StandardMaterial3D.new()
+        ranged_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+        ranged_mat.albedo_color = Color(1.0, 0.18, 0.08)
+        ranged_mat.emission_enabled = true
+        ranged_mat.emission = Color(0.9, 0.06, 0.02)
+        ranged_warning.material_override = ranged_mat
+        ranged_warning.visible = false
+        add_child(ranged_warning)
     else:
         preferred_distance = 1.4
         separation_strength = 1.35
@@ -164,6 +188,17 @@ func _physics_process(delta: float) -> void:
     var distance := flat.length()
     var moving := distance > (3.6 if is_boss and attack_windup > 0.0 else 1.45)
 
+    if is_ranged:
+        ranged_cooldown -= delta
+        if ranged_windup > 0.0:
+            ranged_windup -= delta
+            if ranged_windup <= 0.0:
+                ranged_warning.visible = false
+                _fire_ranged_attack()
+        elif ranged_cooldown <= 0.0 and distance >= 4.0 and distance <= 14.0:
+            ranged_windup = 0.72
+            ranged_cooldown = randf_range(2.0, 2.8)
+            ranged_warning.visible = true
     if is_boss:
         attack_cooldown -= delta
         if attack_cooldown <= 0.0 and attack_windup <= 0.0:
@@ -187,7 +222,7 @@ func _physics_process(delta: float) -> void:
         strafe_phase += delta * (2.4 if is_flanker else 1.8)
         var dir := flat.normalized()
         var side := Vector3(-dir.z, 0, dir.x)
-        var orbit_strength := 0.42 if is_flanker else (0.08 if is_boss else 0.18)
+        var orbit_strength := 0.42 if is_flanker else (0.30 if is_ranged else (0.08 if is_boss else 0.18))
         var separation := Vector3.ZERO
         var neighbors := get_tree().get_nodes_in_group("silver_enemies")
         for other in neighbors:
@@ -205,7 +240,14 @@ func _physics_process(delta: float) -> void:
         if is_flanker:
             var flank_goal := (dir + side * flank_side * 0.72).normalized()
             approach = flank_goal
-        if distance < preferred_distance:
+        if is_ranged:
+            if distance < preferred_distance - 1.5:
+                approach = -dir
+            elif distance > preferred_distance + 1.5:
+                approach = dir
+            else:
+                approach = Vector3.ZERO
+        elif distance < preferred_distance:
             approach = -dir * 0.35
         var desired := (approach + weave + separation).normalized() * speed
         velocity.x = move_toward(velocity.x, desired.x, 5.0 * delta)
@@ -234,6 +276,17 @@ func _physics_process(delta: float) -> void:
         if damage_flash <= 0.0:
             body_material.albedo_color = BODY_COLOR
             head_material.albedo_color = HEAD_COLOR
+
+func _fire_ranged_attack() -> void:
+    if dead or not is_instance_valid(game.player) or game.game_over:
+        return
+    var origin := global_position + Vector3(0, 0.72, 0)
+    var target := game.player.global_position + Vector3(0, 0.55, 0)
+    var query := PhysicsRayQueryParameters3D.create(origin, target)
+    query.exclude = [self]
+    var hit := get_world_3d().direct_space_state.intersect_ray(query)
+    if hit and hit.collider == game.player:
+        game.damage_player(attack_damage)
 
 func take_damage(amount: int) -> void:
     if dead:
