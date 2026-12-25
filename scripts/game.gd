@@ -56,6 +56,9 @@ func _ready() -> void:
     lan_session.roster_changed.connect(_on_lan_roster_changed)
     lan_session.pvp_message.connect(_on_pvp_event)
     lan_session.match_started.connect(_start_lan_match)
+    lan_session.match_state_changed.connect(_on_lan_match_state)
+    lan_session.score_changed.connect(_on_lan_scores_changed)
+    lan_session.match_finished.connect(_on_lan_match_finished)
     game_over = true
     hud.show_main_menu()
 
@@ -424,6 +427,8 @@ func _on_remote_player_state(peer_id: int, world_position: Vector3, yaw: float) 
     remote.rotation.y = yaw
 
 func _on_lan_roster_changed(roster: Dictionary) -> void:
+    if is_instance_valid(hud) and hud.has_method("update_lan_roster"):
+        hud.update_lan_roster(roster)
     for peer_id in remote_avatars.keys():
         if not roster.has(peer_id):
             if is_instance_valid(remote_avatars[peer_id]):
@@ -458,7 +463,23 @@ func _start_lan_match() -> void:
         hud.close_lan_lobby()
         hud.mode_button.text = "LAN MATCH"
         hud.set_message("BLUE TEAM" if team == 0 else "RED TEAM")
+        hud.show_lan_scoreboard()
+        hud.update_lan_roster(lan_session.player_roster)
+        hud.update_lan_match_state(lan_session._make_match_state())
         hud.update_status()
+
+func _on_lan_match_state(state: Dictionary) -> void:
+    if is_instance_valid(hud):
+        hud.update_lan_match_state(state)
+
+func _on_lan_scores_changed(scores: Dictionary) -> void:
+    if is_instance_valid(hud):
+        hud.update_lan_scores(scores)
+
+func _on_lan_match_finished(winner_team: int, reason: String) -> void:
+    game_over = true
+    if is_instance_valid(hud):
+        hud.show_lan_match_result(winner_team, reason)
 
 func _on_pvp_event(message: String) -> void:
     if is_instance_valid(hud):
