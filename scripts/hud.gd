@@ -599,10 +599,11 @@ func show_lan_lobby() -> void:
     close_button.pressed.connect(func(): lan_overlay.queue_free())
     panel.add_child(close_button)
     lan_start_button = Button.new()
-    lan_start_button.text = "START MATCH (COMING NEXT)"
+    lan_start_button.text = "START TEAM MATCH"
     lan_start_button.position = Vector2(180, 410)
     lan_start_button.size = Vector2(288, 38)
     lan_start_button.disabled = true
+    lan_start_button.pressed.connect(_lan_start_match)
     panel.add_child(lan_start_button)
     if not game.lan_session.roster_changed.is_connected(_refresh_lan_roster):
         game.lan_session.roster_changed.connect(_refresh_lan_roster)
@@ -610,6 +611,14 @@ func show_lan_lobby() -> void:
         game.lan_session.connection_status.connect(_set_lan_status)
     _refresh_lan_roster(game.lan_session.player_roster)
     lan_status.text = "Same Wi-Fi / hotspot required • UDP 24560"
+
+func close_lan_lobby() -> void:
+    if is_instance_valid(lan_overlay):
+        lan_overlay.queue_free()
+
+func _lan_start_match() -> void:
+    if not game.lan_session.start_team_match():
+        _set_lan_status("MATCH NOT READY — CHECK TEAMS")
 
 func _lan_host() -> void:
     var capacities := [2, 4, 6, 8]
@@ -648,3 +657,9 @@ func _refresh_lan_roster(roster: Dictionary) -> void:
     if is_instance_valid(lan_team_label):
         var my_team := game.lan_session.get_team_for_peer(game.lan_session.local_player_id)
         lan_team_label.text = "YOUR TEAM: " + ("BLUE" if my_team == 0 else "RED") if not roster.is_empty() else "NOT CONNECTED"
+    if is_instance_valid(lan_start_button):
+        var ready_to_start := false
+        if multiplayer.multiplayer_peer != null and multiplayer.is_server() and roster.size() >= 2:
+            ready_to_start = blue > 0 and red > 0
+        lan_start_button.disabled = not ready_to_start
+        lan_start_button.text = "START TEAM MATCH" if ready_to_start else "WAITING FOR BOTH TEAMS"
