@@ -135,3 +135,12 @@ Validation: GitHub source review only. Godot parsing, runtime behavior, Android 
 - Position values are bounded to the arena area before the host relays them.
 - **Scope:** this is an early movement-visualization layer only. It does not yet provide authoritative movement validation, player-versus-player shooting/damage, match scoring, respawns, or match completion. The Start Match control remains disabled.
 - Godot parsing/runtime, LAN multi-device testing, Android export, and device testing remain pending.
+
+
+## v2.8 — Host-checked LAN shot and team damage rules
+- Added a host-side shot request path for connected players.
+- The host checks the shooter roster entry, weapon index, per-weapon fire cooldown, target range, and aim-ray proximity before applying damage.
+- Friendly fire is disabled by skipping targets on the shooter's team.
+- Added simple player health and elimination point tracking; eliminated players are restored to full health and the host broadcasts the score/event.
+- This is a prototype hitscan layer: cover/obstacle occlusion, authoritative ammo/reload, spawn protection, full respawn flow, match start/end, and polished scoreboard are not implemented.
+- Godot parsing, runtime, multi-device LAN and Android testing remain pending.
