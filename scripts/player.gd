@@ -48,6 +48,8 @@ var weapon_kick := 0.0
 var camera_kick := 0.0
 var reload_animation := 0.0
 var reload_duration := 1.5
+var aiming := false
+var aim_blend := 0.0
 
 func _ready() -> void:
     game = get_parent()
@@ -118,6 +120,11 @@ func toggle_view() -> void:
     camera.rotation.x = pitch
     if is_instance_valid(game.hud) and game.hud.has_method("set_view_mode_label"):
         game.hud.set_view_mode_label(third_person_enabled)
+
+func toggle_aim() -> void:
+    aiming = not aiming
+    if is_instance_valid(game.hud) and game.hud.has_method("set_aim_label"):
+        game.hud.set_aim_label(aiming)
 
 func _make_first_person_arms() -> void:
     first_person_arms = Node3D.new()
@@ -253,6 +260,12 @@ func _unhandled_input(event: InputEvent) -> void:
             start_reload()
         elif event.keycode == KEY_V:
             toggle_view()
+        elif event.keycode == KEY_F:
+            toggle_aim()
+    if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
+        aiming = event.pressed
+        if is_instance_valid(game.hud) and game.hud.has_method("set_aim_label"):
+            game.hud.set_aim_label(aiming)
     if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
         rotate_y(-event.relative.x * MOUSE_SENS)
         pitch = clampf(pitch - event.relative.y * MOUSE_SENS, -1.35, 1.35)
@@ -270,13 +283,17 @@ func _process(delta: float) -> void:
     recoil_offset = move_toward(recoil_offset, 0.0, delta * 0.62)
     weapon_kick = move_toward(weapon_kick, 0.0, delta * 2.8)
     camera_kick = move_toward(camera_kick, 0.0, delta * 1.7)
+    aim_blend = move_toward(aim_blend, 1.0 if aiming else 0.0, delta * 5.5)
+    var target_fov := 60.0 if aiming else (76.0 if third_person_enabled else 82.0)
+    camera.fov = lerpf(camera.fov, target_fov, 1.0 - exp(-delta * 8.0))
     if reloading:
         reload_animation = minf(1.0, reload_animation + delta / maxf(reload_duration, 0.1))
     else:
         reload_animation = move_toward(reload_animation, 0.0, delta * 4.5)
     var reload_curve := sin(reload_animation * PI)
     if is_instance_valid(weapon_root):
-        weapon_root.position = weapon_base_position + Vector3(bob_x, bob_y - reload_curve * 0.105, recoil_offset)
+        var aim_offset := Vector3(-0.095, 0.055, 0.12) * aim_blend
+        weapon_root.position = weapon_base_position + Vector3(bob_x, bob_y - reload_curve * 0.105, recoil_offset) + aim_offset
         weapon_root.rotation.x = -weapon_kick + reload_curve * 0.38
         weapon_root.rotation.y = sin(weapon_bob_time * 0.5) * 0.012 if is_moving else 0.0
         weapon_root.rotation.z = -bob_x * 0.8
@@ -315,8 +332,9 @@ func _physics_process(delta: float) -> void:
         input_dir = Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
     var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
     is_moving = input_dir.length() > 0.12
-    velocity.x = direction.x * SPEED
-    velocity.z = direction.z * SPEED
+    var movement_speed := SPEED * (0.78 if aiming else 1.0)
+    velocity.x = direction.x * movement_speed
+    velocity.z = direction.z * movement_speed
     if not is_on_floor():
         velocity.y -= 20.0 * delta
     else:
@@ -358,7 +376,7 @@ func shoot() -> void:
     var hit_any := false
     for pellet in range(shot_count):
         var direction := -camera.global_transform.basis.z
-        var spread := float(weapon_data.get("spread", 0.0))
+        var spread := float(weapon_data.get("spread", 0.0)) * (0.32 if aiming else 1.0)
         if spread > 0.0:
             direction = (direction + camera.global_transform.basis.x * randf_range(-spread, spread) + camera.global_transform.basis.y * randf_range(-spread, spread)).normalized()
         var to := from + direction * float(weapon_data["range"])
