@@ -148,3 +148,36 @@ func choose_team(team: int) -> void:
         _broadcast_roster()
     else:
         request_team.rpc_id(1, team)
+
+
+signal remote_player_state(peer_id: int, position: Vector3, yaw: float)
+
+func publish_player_state(world_position: Vector3, yaw: float) -> void:
+    if multiplayer.multiplayer_peer == null:
+        return
+    if multiplayer.is_server():
+        relay_player_state.rpc(local_player_id, world_position, yaw)
+    else:
+        request_player_state.rpc_id(1, world_position, yaw)
+
+@rpc("any_peer", "call_remote", "unreliable")
+func request_player_state(world_position: Vector3, yaw: float) -> void:
+    if not multiplayer.is_server():
+        return
+    var sender := multiplayer.get_remote_sender_id()
+    if not player_roster.has(sender):
+        return
+    var safe_position := Vector3(
+        clampf(world_position.x, -15.0, 15.0),
+        clampf(world_position.y, 0.8, 2.2),
+        clampf(world_position.z, -15.0, 15.0)
+    )
+    relay_player_state.rpc(sender, safe_position, yaw)
+
+@rpc("authority", "call_local", "unreliable")
+func relay_player_state(peer_id: int, world_position: Vector3, yaw: float) -> void:
+    if peer_id == multiplayer.get_unique_id():
+        return
+    if not player_roster.has(peer_id):
+        return
+    remote_player_state.emit(peer_id, world_position, yaw)
