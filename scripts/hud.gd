@@ -34,6 +34,10 @@ var lan_roster: Label
 var lan_status: Label
 var lan_team_label: Label
 var lan_start_button: Button
+var lan_score_label: Label
+var lan_roster_cache: Dictionary = {}
+var lan_scores_cache: Dictionary = {}
+var lan_state_cache: Dictionary = {}
 
 func setup(owner) -> void:
     process_mode = Node.PROCESS_MODE_ALWAYS
@@ -106,6 +110,22 @@ func setup(owner) -> void:
     health_bar.add_theme_stylebox_override("fill", bar_fill)
     root.add_child(health_bar)
     _make_controls()
+    lan_score_label = Label.new()
+    lan_score_label.anchor_left = 1.0
+    lan_score_label.anchor_right = 1.0
+    lan_score_label.position = Vector2(-250, 76)
+    lan_score_label.size = Vector2(232, 150)
+    lan_score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    lan_score_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+    lan_score_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    lan_score_label.add_theme_font_size_override("font_size", 14)
+    lan_score_label.add_theme_color_override("font_color", Color(0.88, 0.92, 0.96))
+    lan_score_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
+    lan_score_label.add_theme_constant_override("shadow_offset_x", 2)
+    lan_score_label.add_theme_constant_override("shadow_offset_y", 2)
+    lan_score_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    lan_score_label.visible = false
+    root.add_child(lan_score_label)
     pause_button = _make_button("Ⅱ", Vector2(-62, 18), Vector2(44, 44))
     pause_button.anchor_left = 1.0
     pause_button.anchor_right = 1.0
@@ -154,6 +174,10 @@ func _layout_hud() -> void:
     pause_button.size = Vector2(42.0, 42.0) * scale_factor
     mode_button.position = Vector2(-116.0, 14.0) * scale_factor
     mode_button.size = Vector2(86.0, 42.0) * scale_factor
+    if is_instance_valid(lan_score_label):
+        lan_score_label.position = Vector2(-250.0 * scale_factor, 70.0 * scale_factor)
+        lan_score_label.size = Vector2(232.0 * scale_factor, 160.0 * scale_factor)
+        lan_score_label.add_theme_font_size_override("font_size", int(14.0 * scale_factor))
 
 func _make_controls() -> void:
     joystick = Control.new()
@@ -290,6 +314,88 @@ func update_status() -> void:
         if fill:
             fill.bg_color = Color(0.86, 0.20, 0.16, 0.98) if game.health <= 30 else (Color(0.88, 0.62, 0.20, 0.98) if game.health <= 60 else Color(0.18, 0.72, 0.48, 0.95))
     status_label.add_theme_color_override("font_color", Color(1.0, 0.48, 0.40) if game.health <= 30 else Color(0.88, 0.92, 0.96))
+
+func show_lan_scoreboard() -> void:
+    if is_instance_valid(lan_score_label):
+        lan_score_label.visible = true
+        _refresh_lan_scoreboard()
+
+func update_lan_roster(roster: Dictionary) -> void:
+    lan_roster_cache = roster.duplicate(true)
+    _refresh_lan_scoreboard()
+
+func update_lan_scores(scores: Dictionary) -> void:
+    lan_scores_cache = scores.duplicate(true)
+    _refresh_lan_scoreboard()
+
+func update_lan_match_state(state: Dictionary) -> void:
+    lan_state_cache = state.duplicate(true)
+    _refresh_lan_scoreboard()
+
+func _refresh_lan_scoreboard() -> void:
+    if not is_instance_valid(lan_score_label):
+        return
+    var team_scores: Dictionary = lan_scores_cache.get("teams", lan_state_cache.get("team_scores", {0: 0, 1: 0}))
+    var blue := int(team_scores.get(0, 0))
+    var red := int(team_scores.get(1, 0))
+    var seconds := maxi(0, int(ceil(float(lan_state_cache.get("time_left", 300.0)))))
+    var lines: Array[String] = ["TEAM MATCH", "BLUE  %02d   —   RED  %02d" % [blue, red], "TIME  %02d:%02d" % [seconds / 60, seconds % 60]]
+    var players: Dictionary = lan_scores_cache.get("players", {})
+    var health: Dictionary = lan_scores_cache.get("health", {})
+    for peer_id in lan_roster_cache.keys():
+        var entry: Dictionary = lan_roster_cache[peer_id]
+        var team := int(entry.get("team", 0))
+        var label := "B" if team == 0 else "R"
+        lines.append("%s  %s  %02d PTS  %03d HP" % [label, str(entry.get("name", "PLAYER")), int(players.get(peer_id, 0)), int(health.get(peer_id, 100))])
+    lan_score_label.text = "\n".join(lines)
+
+func show_lan_match_result(winner_team: int, reason: String) -> void:
+    if is_instance_valid(result_overlay):
+        result_overlay.queue_free()
+    result_overlay = ColorRect.new()
+    result_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    result_overlay.color = Color(0.012, 0.02, 0.03, 0.94)
+    result_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+    result_overlay.z_index = 50
+    root.add_child(result_overlay)
+    var panel := Panel.new()
+    panel.anchor_left = 0.5
+    panel.anchor_right = 0.5
+    panel.anchor_top = 0.5
+    panel.anchor_bottom = 0.5
+    panel.offset_left = -210
+    panel.offset_right = 210
+    panel.offset_top = -130
+    panel.offset_bottom = 130
+    result_overlay.add_child(panel)
+    var heading := Label.new()
+    heading.text = "DRAW" if winner_team < 0 else ("BLUE TEAM WINS" if winner_team == 0 else "RED TEAM WINS")
+    heading.position = Vector2(20, 30)
+    heading.size = Vector2(380, 46)
+    heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    heading.add_theme_font_size_override("font_size", 27)
+    heading.add_theme_color_override("font_color", Color(0.94, 0.75, 0.39))
+    panel.add_child(heading)
+    var detail := Label.new()
+    detail.text = "%s\nBLUE %02d  —  RED %02d" % [reason, int(game.lan_session.team_scores.get(0, 0)), int(game.lan_session.team_scores.get(1, 0))]
+    detail.position = Vector2(20, 88)
+    detail.size = Vector2(380, 54)
+    detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    detail.add_theme_font_size_override("font_size", 17)
+    panel.add_child(detail)
+    var exit_button := Button.new()
+    exit_button.text = "RETURN TO MENU"
+    exit_button.position = Vector2(70, 170)
+    exit_button.size = Vector2(270, 42)
+    exit_button.pressed.connect(func():
+        game.lan_session.leave_match()
+        if is_instance_valid(lan_score_label):
+            lan_score_label.visible = false
+        if is_instance_valid(result_overlay):
+            result_overlay.queue_free()
+        show_main_menu()
+    )
+    panel.add_child(exit_button)
 
 func show_damage() -> void:
     damage_flash_time = 0.42
