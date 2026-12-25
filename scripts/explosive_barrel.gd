@@ -69,7 +69,7 @@ func _detonate() -> void:
         if target == self or not is_instance_valid(target):
             continue
         if target is Node3D and target.global_position.distance_to(center) <= blast_radius:
-            var distance := target.global_position.distance_to(center)
+            var distance: float = target.global_position.distance_to(center)
             var scaled_damage := int(round(float(blast_damage) * (1.0 - distance / blast_radius)))
             if scaled_damage > 0 and target.has_method("take_damage"):
                 target.take_damage(scaled_damage)
