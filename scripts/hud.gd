@@ -320,7 +320,7 @@ func _input(event: InputEvent) -> void:
         elif event.index == look_touch:
             look_touch = -1
     elif event is InputEventScreenDrag and event.index == look_touch:
-        var delta := event.position - look_last
+        var delta: Vector2 = event.position - look_last
         look_last = event.position
         game.player.look_drag(delta)
 
@@ -791,7 +791,7 @@ func _lan_start_match() -> void:
 
 func _lan_host() -> void:
     var capacities := [2, 4, 6, 8]
-    var capacity := capacities[lan_capacity.selected]
+    var capacity: int = int(capacities[lan_capacity.selected])
     var result: Error = game.lan_session.host_match(capacity)
     if result == OK:
         _set_lan_status("ROOM CREATED — SHARE YOUR LOCAL IP")
@@ -824,7 +824,7 @@ func _refresh_lan_roster(roster: Dictionary) -> void:
         rows.append("%s — %s" % [str(entry.get("name", "PLAYER")), "BLUE" if team == 0 else "RED"])
     lan_roster.text = "BLUE %d  |  RED %d\n%s" % [blue, red, "   •   ".join(rows)]
     if is_instance_valid(lan_team_label):
-        var my_team := game.lan_session.get_team_for_peer(game.lan_session.local_player_id)
+        var my_team: int = int(game.lan_session.call("get_team_for_peer", int(game.lan_session.get("local_player_id"))))
         lan_team_label.text = "YOUR TEAM: " + ("BLUE" if my_team == 0 else "RED") if not roster.is_empty() else "NOT CONNECTED"
     if is_instance_valid(lan_start_button):
         var ready_to_start := false
