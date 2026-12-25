@@ -30,12 +30,12 @@ jobs:
           npm install --no-save @gltf-transform/core@4 @gltf-transform/extensions@4 @gltf-transform/functions@4 meshoptimizer
           node --input-type=module <<'NODE'
           import { NodeIO } from '@gltf-transform/core';
-          import { EXTMeshoptCompression, KHRMeshQuantization } from '@gltf-transform/extensions';
+          import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
           import { dequantize } from '@gltf-transform/functions';
           import { MeshoptDecoder } from 'meshoptimizer';
           await MeshoptDecoder.ready;
           const io = new NodeIO()
-            .registerExtensions([EXTMeshoptCompression, KHRMeshQuantization])
+            .registerExtensions(ALL_EXTENSIONS)
             .registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
           for (const path of [
             'assets/weapons/models/rifle.glb',
