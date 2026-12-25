@@ -1,4 +1,5 @@
 name: Godot source validation
+# Re-run validation after the v4 movement and asset fixes
 
 on:
   push:
