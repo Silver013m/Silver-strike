@@ -52,6 +52,7 @@ var aiming := false
 var aim_blend := 0.0
 var body_collision: CollisionShape3D
 var crouching := false
+var sprinting := false
 var jump_requested := false
 var footstep_timer := 0.0
 var footstep_audio: AudioStreamPlayer3D
@@ -153,6 +154,8 @@ func toggle_view() -> void:
 
 func toggle_aim() -> void:
     aiming = not aiming
+    if aiming:
+        sprinting = false
     if is_instance_valid(game.hud) and game.hud.has_method("set_aim_label"):
         game.hud.set_aim_label(aiming)
 
@@ -367,7 +370,7 @@ func _physics_process(delta: float) -> void:
     var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
     is_moving = input_dir.length() > 0.12
     var movement_speed := SPEED * (0.48 if crouching else (0.78 if aiming else 1.0))
-    if Input.is_key_pressed(KEY_SHIFT) and not crouching and not aiming and input_dir.length() > 0.1:
+    if (sprinting or Input.is_key_pressed(KEY_SHIFT)) and not crouching and not aiming and input_dir.length() > 0.1:
         movement_speed *= 1.28
     velocity.x = direction.x * movement_speed
     velocity.z = direction.z * movement_speed
@@ -385,10 +388,10 @@ func _physics_process(delta: float) -> void:
     if is_moving and is_on_floor():
         footstep_timer -= delta
         if footstep_timer <= 0.0 and is_instance_valid(footstep_audio):
-            footstep_audio.volume_db = -15.0 if crouching else (-7.5 if Input.is_key_pressed(KEY_SHIFT) else -10.0)
+            footstep_audio.volume_db = -15.0 if crouching else (-7.5 if (sprinting or Input.is_key_pressed(KEY_SHIFT)) else -10.0)
             footstep_audio.pitch_scale = randf_range(0.92, 1.08)
             footstep_audio.play()
-            footstep_timer = 0.66 if crouching else (0.34 if Input.is_key_pressed(KEY_SHIFT) else 0.48)
+            footstep_timer = 0.66 if crouching else (0.34 if (sprinting or Input.is_key_pressed(KEY_SHIFT)) else 0.48)
     else:
         footstep_timer = minf(footstep_timer, 0.08)
     if fire_requested:
@@ -399,6 +402,8 @@ func set_crouching(value: bool) -> void:
     if crouching == value:
         return
     crouching = value
+    if crouching:
+        sprinting = false
     if is_instance_valid(body_collision) and body_collision.shape is CapsuleShape3D:
         body_collision.shape.height = 1.28 if crouching else 1.8
         body_collision.position.y = -0.26 if crouching else 0.0
@@ -408,6 +413,9 @@ func set_crouching(value: bool) -> void:
         third_person_visual.call("set_crouched", crouching)
     if game.game_mode == "LAN TEAM MATCH" and game.lan_session != null:
         game.lan_session.publish_player_action("crouch", crouching)
+
+func set_sprinting(value: bool) -> void:
+    sprinting = value and not crouching and not aiming
 
 func request_jump() -> void:
     jump_requested = true
