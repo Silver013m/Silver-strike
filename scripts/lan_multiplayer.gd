@@ -5,6 +5,8 @@ signal session_changed(active: bool, is_host: bool)
 signal roster_changed(roster: Dictionary)
 signal connection_status(message: String)
 signal remote_player_state(peer_id: int, position: Vector3, yaw: float)
+signal pvp_event(message: String)
+signal score_changed(scores: Dictionary)
 
 const DEFAULT_PORT := 24560
 const PLAYER_CAPACITIES := [2, 4, 6, 8]
@@ -13,6 +15,11 @@ var is_host := false
 var selected_capacity := 4
 var player_roster: Dictionary = {}
 var local_player_id := 1
+var player_positions: Dictionary = {}
+var player_yaws: Dictionary = {}
+var player_health: Dictionary = {}
+var player_scores: Dictionary = {}
+var shot_cooldowns: Dictionary = {}
 
 func _ready() -> void:
     multiplayer.peer_connected.connect(_on_peer_connected)
@@ -35,7 +42,14 @@ func host_match(capacity: int, port: int = DEFAULT_PORT) -> Error:
     is_host = true
     local_player_id = multiplayer.get_unique_id()
     player_roster.clear()
+    player_positions.clear()
+    player_yaws.clear()
+    player_health.clear()
+    player_scores.clear()
+    shot_cooldowns.clear()
     player_roster[local_player_id] = {"team": 0, "name": "HOST"}
+    player_health[local_player_id] = 100
+    player_scores[local_player_id] = 0
     roster_changed.emit(player_roster.duplicate(true))
     session_changed.emit(true, true)
     connection_status.emit("ROOM READY — PORT %d — %d PLAYERS" % [port, capacity])
@@ -61,6 +75,11 @@ func leave_match() -> void:
     multiplayer.multiplayer_peer = null
     is_host = false
     player_roster.clear()
+    player_positions.clear()
+    player_yaws.clear()
+    player_health.clear()
+    player_scores.clear()
+    shot_cooldowns.clear()
     roster_changed.emit(player_roster.duplicate(true))
     session_changed.emit(false, false)
 
@@ -84,6 +103,8 @@ func _on_peer_connected(peer_id: int) -> void:
             red_count += 1
     var team := 0 if blue_count <= red_count else 1
     player_roster[peer_id] = {"team": team, "name": "PLAYER %02d" % peer_id}
+    player_health[peer_id] = 100
+    player_scores[peer_id] = 0
     _broadcast_roster()
     connection_status.emit("PLAYER %d JOINED" % peer_id)
 
@@ -91,7 +112,13 @@ func _on_peer_disconnected(peer_id: int) -> void:
     if not multiplayer.is_server():
         return
     player_roster.erase(peer_id)
+    player_positions.erase(peer_id)
+    player_yaws.erase(peer_id)
+    player_health.erase(peer_id)
+    player_scores.erase(peer_id)
+    shot_cooldowns.erase(peer_id)
     _broadcast_roster()
+    _broadcast_scores()
     connection_status.emit("PLAYER %d LEFT" % peer_id)
 
 func _on_connected_to_server() -> void:
@@ -155,6 +182,7 @@ func publish_player_state(world_position: Vector3, yaw: float) -> void:
     if multiplayer.multiplayer_peer == null:
         return
     if multiplayer.is_server():
+        _store_player_state(local_player_id, world_position, yaw)
         relay_player_state.rpc(local_player_id, world_position, yaw)
     else:
         request_player_state.rpc_id(1, world_position, yaw)
@@ -171,6 +199,7 @@ func request_player_state(world_position: Vector3, yaw: float) -> void:
         clampf(world_position.y, 0.8, 2.2),
         clampf(world_position.z, -15.0, 15.0)
     )
+    _store_player_state(sender, safe_position, yaw)
     relay_player_state.rpc(sender, safe_position, yaw)
 
 @rpc("authority", "call_local", "unreliable")
@@ -180,3 +209,80 @@ func relay_player_state(peer_id: int, world_position: Vector3, yaw: float) -> vo
     if not player_roster.has(peer_id):
         return
     remote_player_state.emit(peer_id, world_position, yaw)
+
+
+func _store_player_state(peer_id: int, world_position: Vector3, yaw: float) -> void:
+    player_positions[peer_id] = world_position
+    player_yaws[peer_id] = wrapf(yaw, -PI, PI)
+
+func request_shot(weapon_index: int, pitch: float) -> void:
+    if multiplayer.multiplayer_peer == null:
+        return
+    if multiplayer.is_server():
+        _process_authoritative_shot(local_player_id, weapon_index, pitch)
+    else:
+        submit_shot.rpc_id(1, weapon_index, pitch)
+
+@rpc("any_peer", "call_remote", "reliable")
+func submit_shot(weapon_index: int, pitch: float) -> void:
+    if not multiplayer.is_server():
+        return
+    _process_authoritative_shot(multiplayer.get_remote_sender_id(), weapon_index, pitch)
+
+func _process_authoritative_shot(shooter_id: int, weapon_index: int, pitch: float) -> void:
+    if not player_roster.has(shooter_id) or not player_positions.has(shooter_id):
+        return
+    if weapon_index < 0 or weapon_index > 2:
+        return
+    var now := Time.get_ticks_msec() / 1000.0
+    var previous := float(shot_cooldowns.get(shooter_id, 0.0))
+    var cooldowns := [0.22, 0.105, 0.72]
+    if now - previous < cooldowns[weapon_index]:
+        return
+    shot_cooldowns[shooter_id] = now
+    var shooter_team := get_team_for_peer(shooter_id)
+    var origin: Vector3 = player_positions[shooter_id] + Vector3(0.0, 1.45, 0.0)
+    var yaw := float(player_yaws.get(shooter_id, 0.0))
+    var safe_pitch := clampf(pitch, -1.25, 1.25)
+    var direction := Vector3(sin(yaw) * cos(safe_pitch), -sin(safe_pitch), -cos(yaw) * cos(safe_pitch)).normalized()
+    var ranges := [65.0, 42.0, 18.0]
+    var damage := [34, 20, 14]
+    var best_peer := -1
+    var best_distance := ranges[weapon_index] + 1.0
+    for target_id in player_roster.keys():
+        if int(target_id) == shooter_id or get_team_for_peer(int(target_id)) == shooter_team:
+            continue
+        if not player_positions.has(target_id):
+            continue
+        var target_position: Vector3 = player_positions[target_id] + Vector3(0.0, 0.9, 0.0)
+        var offset := target_position - origin
+        var along := offset.dot(direction)
+        if along <= 0.0 or along > ranges[weapon_index]:
+            continue
+        var closest := origin + direction * along
+        var miss_distance := closest.distance_to(target_position)
+        if miss_distance <= 0.78 and along < best_distance:
+            best_distance = along
+            best_peer = int(target_id)
+    if best_peer < 0:
+        return
+    player_health[best_peer] = maxi(0, int(player_health.get(best_peer, 100)) - damage[weapon_index])
+    if int(player_health[best_peer]) <= 0:
+        player_scores[shooter_id] = int(player_scores.get(shooter_id, 0)) + 1
+        player_health[best_peer] = 100
+        pvp_event.rpc("PLAYER %d ELIMINATED — POINT TO %d" % [best_peer, shooter_id])
+        _broadcast_scores()
+    else:
+        pvp_event.rpc("HIT — PLAYER %d: %d HP" % [best_peer, int(player_health[best_peer])])
+
+func _broadcast_scores() -> void:
+    sync_scores.rpc(player_scores)
+
+@rpc("authority", "call_local", "reliable")
+func sync_scores(scores: Dictionary) -> void:
+    player_scores = scores.duplicate(true)
+    score_changed.emit(player_scores.duplicate(true))
+
+@rpc("authority", "call_local", "reliable")
+func pvp_event(message: String) -> void:
+    pvp_event.emit(message)
