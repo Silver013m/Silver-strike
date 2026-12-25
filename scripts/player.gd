@@ -55,8 +55,8 @@ func _ready() -> void:
     camera.fov = 82.0
     camera.current = true
     add_child(camera)
-    _make_first_person_arms()
     _make_weapon()
+    _make_first_person_arms()
     _apply_weapon_stats(false)
     shot_audio = AudioStreamPlayer.new()
     shot_audio.stream = load("res://audio/rifle_shot.wav")
@@ -75,7 +75,8 @@ func _make_first_person_arms() -> void:
     first_person_arms = Node3D.new()
     first_person_arms.name = "FirstPersonArms"
     first_person_arms.position = Vector3(0.0, -0.43, -0.66)
-    camera.add_child(first_person_arms)
+    weapon_root.add_child(first_person_arms)
+    weapon_root.move_child(first_person_arms, 0)
 
     # The CC0 GLB is stored as base64 text so it can be bundled in the APK
     # without relying on an online download or editor-side import cache.
