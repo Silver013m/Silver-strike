@@ -69,6 +69,7 @@ func _process(delta: float) -> void:
             ammo_state["ammo"] = ammo_list
             ammo_state["reserve"] = reserve_list
             player_ammo[peer_id] = ammo_state
+            _sync_ammo_to_peer(int(peer_id), false)
     for peer_id in spawn_protection.keys():
         spawn_protection[peer_id] = maxf(0.0, float(spawn_protection[peer_id]) - delta)
         if float(spawn_protection[peer_id]) <= 0.0:
@@ -304,6 +305,23 @@ func _store_player_state(peer_id: int, world_position: Vector3, yaw: float) -> v
 func _initialize_player_ammo(peer_id: int) -> void:
     player_ammo[peer_id] = {"ammo": [30, 40, 8], "reserve": [120, 160, 48]}
 
+func _sync_ammo_to_peer(peer_id: int, reload_pending: bool) -> void:
+    var ammo_state: Dictionary = player_ammo.get(peer_id, {"ammo": [30, 40, 8], "reserve": [120, 160, 48]})
+    var ammo_list: Array = ammo_state.get("ammo", [30, 40, 8])
+    var reserve_list: Array = ammo_state.get("reserve", [120, 160, 48])
+    sync_player_ammo.rpc(peer_id, ammo_list.duplicate(), reserve_list.duplicate(), reload_pending)
+
+@rpc("authority", "call_local", "reliable")
+func sync_player_ammo(peer_id: int, ammo_list: Array, reserve_list: Array, reload_pending: bool) -> void:
+    if peer_id != multiplayer.get_unique_id():
+        return
+    var game_node := get_parent()
+    if game_node == null:
+        return
+    var local_player = game_node.get("player")
+    if local_player != null and is_instance_valid(local_player):
+        local_player.apply_authoritative_ammo(ammo_list, reserve_list, reload_pending)
+
 func request_reload(weapon_index: int) -> void:
     if multiplayer.multiplayer_peer == null or weapon_index < 0 or weapon_index > 2:
         return
@@ -319,15 +337,18 @@ func submit_reload(weapon_index: int) -> void:
 
 func _process_reload_request(peer_id: int, weapon_index: int) -> void:
     if not match_active or not player_roster.has(peer_id) or reload_finish_times.has(peer_id):
+        _sync_ammo_to_peer(peer_id, false)
         return
     var ammo_state: Dictionary = player_ammo.get(peer_id, {"ammo": [30, 40, 8], "reserve": [120, 160, 48]})
     var mags := [30, 40, 8]
     var ammo_list: Array = ammo_state.get("ammo", [30, 40, 8])
     var reserve_list: Array = ammo_state.get("reserve", [120, 160, 48])
     if int(ammo_list[weapon_index]) >= int(mags[weapon_index]) or int(reserve_list[weapon_index]) <= 0:
+        _sync_ammo_to_peer(peer_id, false)
         return
     var reloads := [1.5, 1.35, 1.8]
     reload_finish_times[peer_id] = {"weapon": weapon_index, "finish": Time.get_ticks_msec() / 1000.0 + float(reloads[weapon_index])}
+    _sync_ammo_to_peer(peer_id, true)
 
 func request_shot(weapon_index: int, pitch: float) -> void:
     if multiplayer.multiplayer_peer == null:
@@ -363,6 +384,7 @@ func _process_authoritative_shot(shooter_id: int, weapon_index: int, pitch: floa
     ammo_list[weapon_index] = int(ammo_list[weapon_index]) - 1
     ammo_state["ammo"] = ammo_list
     player_ammo[shooter_id] = ammo_state
+    _sync_ammo_to_peer(shooter_id, false)
     var shooter_team := get_team_for_peer(shooter_id)
     var origin: Vector3 = player_positions[shooter_id] + Vector3(0.0, 1.45, 0.0)
     var yaw := float(player_yaws.get(shooter_id, 0.0))
@@ -445,6 +467,7 @@ func begin_team_match() -> void:
         player_scores[peer_id] = 0
         player_health[peer_id] = 100
         _initialize_player_ammo(int(peer_id))
+        _sync_ammo_to_peer(int(peer_id), false)
     respawn_timers.clear()
     reload_finish_times.clear()
     spawn_protection.clear()
