@@ -24,6 +24,7 @@ var view_button: Button
 var aim_button: Button
 var crouch_button: Button
 var jump_button
+var sprint_button: Button
 var paused := false
 var menu_overlay: ColorRect
 var menu_panel: Panel
@@ -148,7 +149,7 @@ func setup(owner) -> void:
 func _layout_hud() -> void:
     if not is_instance_valid(root) or not is_instance_valid(status_label) or not is_instance_valid(health_bar) or not is_instance_valid(message_label):
         return
-    if not is_instance_valid(joystick) or not is_instance_valid(fire_button) or not is_instance_valid(reload_button) or not is_instance_valid(weapon_button) or not is_instance_valid(pause_button) or not is_instance_valid(mode_button) or not is_instance_valid(view_button) or not is_instance_valid(aim_button) or not is_instance_valid(crouch_button) or not is_instance_valid(jump_button):
+    if not is_instance_valid(joystick) or not is_instance_valid(fire_button) or not is_instance_valid(reload_button) or not is_instance_valid(weapon_button) or not is_instance_valid(pause_button) or not is_instance_valid(mode_button) or not is_instance_valid(view_button) or not is_instance_valid(aim_button) or not is_instance_valid(crouch_button) or not is_instance_valid(jump_button) or not is_instance_valid(sprint_button):
         return
     var viewport_size := get_viewport().get_visible_rect().size
     var scale_factor := clampf(minf(viewport_size.x / 960.0, viewport_size.y / 540.0), 0.72, 1.15)
@@ -190,6 +191,8 @@ func _layout_hud() -> void:
     crouch_button.size = Vector2(112.0, 42.0) * scale_factor
     jump_button.position = Vector2(-260.0, -170.0) * scale_factor
     jump_button.size = Vector2(112.0, 42.0) * scale_factor
+    sprint_button.position = Vector2(-260.0, -220.0) * scale_factor
+    sprint_button.size = Vector2(112.0, 42.0) * scale_factor
     if is_instance_valid(lan_score_label):
         lan_score_label.position = Vector2(-250.0 * scale_factor, 70.0 * scale_factor)
         lan_score_label.size = Vector2(232.0 * scale_factor, 160.0 * scale_factor)
@@ -258,6 +261,16 @@ func _make_controls() -> void:
     jump_button.anchor_top = 1
     jump_button.anchor_bottom = 1
     jump_button.pressed.connect(func(): game.player.request_jump())
+    sprint_button = _make_button("SPRINT", Vector2(-260, -220), Vector2(112, 42))
+    sprint_button.anchor_left = 1
+    sprint_button.anchor_right = 1
+    sprint_button.anchor_top = 1
+    sprint_button.anchor_bottom = 1
+    sprint_button.toggle_mode = true
+    sprint_button.toggled.connect(func(active: bool):
+        game.player.set_sprinting(active)
+        sprint_button.text = "RUN ON" if active else "SPRINT"
+    )
 
 func _make_button(caption: String, pos: Vector2, dimensions: Vector2) -> Button:
     var button := Button.new()
