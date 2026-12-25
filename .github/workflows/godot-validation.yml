@@ -1,5 +1,5 @@
 name: Godot source validation
-# Re-run validation after the v4 movement and native weapon asset fixes
+# Re-run validation after the v4 movement and native weapon asset and GDScript typing fixes
 
 on:
   push:
