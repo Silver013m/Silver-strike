@@ -329,7 +329,7 @@ func show_mission_complete(mission_title: String, objective: String) -> void:
     heading.add_theme_color_override("font_color", Color(0.95, 0.75, 0.38))
     panel.add_child(heading)
     var details := Label.new()
-    details.text = mission_title + "\\n" + objective + "\\nSCORE  %06d" % game.score
+    details.text = mission_title + "\n" + objective + "\nSCORE  %06d" % game.score
     details.position = Vector2(22, 68)
     details.size = Vector2(366, 78)
     details.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -427,7 +427,7 @@ func show_main_menu() -> void:
     menu_panel.add_child(deploy)
 
     var best := Label.new()
-    best.text = "BEST SCORE  %06d" % game.best_score
+    best.text = "BEST SCORE  %06d   |   CAMPAIGN %02d/06" % [game.best_score, maxi(1, game.unlocked_mission + 1)]
     best.position = Vector2(20, 338)
     best.size = Vector2(380, 24)
     best.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
