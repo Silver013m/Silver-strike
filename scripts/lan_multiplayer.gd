@@ -8,6 +8,9 @@ signal remote_player_state(peer_id: int, position: Vector3, yaw: float)
 signal pvp_message(message: String)
 signal score_changed(scores: Dictionary)
 signal match_started
+signal match_state_changed(state: Dictionary)
+signal match_finished(winner_team: int, reason: String)
+signal player_respawned(peer_id: int, world_position: Vector3)
 
 const DEFAULT_PORT := 24560
 const PLAYER_CAPACITIES := [2, 4, 6, 8]
@@ -21,13 +24,47 @@ var player_yaws: Dictionary = {}
 var player_health: Dictionary = {}
 var player_scores: Dictionary = {}
 var shot_cooldowns: Dictionary = {}
+var match_active := false
+var match_duration := 300.0
+var match_time_left := 300.0
+var score_limit := 15
+var team_scores := {0: 0, 1: 0}
+var movement_times: Dictionary = {}
+var respawn_timers: Dictionary = {}
+var spawn_protection: Dictionary = {}
+var state_broadcast_timer := 0.0
 
 func _ready() -> void:
+    set_process(true)
     multiplayer.peer_connected.connect(_on_peer_connected)
     multiplayer.peer_disconnected.connect(_on_peer_disconnected)
     multiplayer.connected_to_server.connect(_on_connected_to_server)
     multiplayer.connection_failed.connect(_on_connection_failed)
     multiplayer.server_disconnected.connect(_on_server_disconnected)
+
+func _process(delta: float) -> void:
+    if not is_host or not match_active:
+        return
+    match_time_left = maxf(0.0, match_time_left - delta)
+    for peer_id in respawn_timers.keys():
+        respawn_timers[peer_id] = float(respawn_timers[peer_id]) - delta
+        if float(respawn_timers[peer_id]) <= 0.0:
+            respawn_timers.erase(peer_id)
+            _respawn_peer(int(peer_id))
+    for peer_id in spawn_protection.keys():
+        spawn_protection[peer_id] = maxf(0.0, float(spawn_protection[peer_id]) - delta)
+        if float(spawn_protection[peer_id]) <= 0.0:
+            spawn_protection.erase(peer_id)
+    state_broadcast_timer += delta
+    if state_broadcast_timer >= 1.0:
+        state_broadcast_timer = 0.0
+        _broadcast_scores()
+        sync_match_state.rpc(_make_match_state())
+    if match_time_left <= 0.0:
+        _finish_match("TIME LIMIT")
+
+func _make_match_state() -> Dictionary:
+    return {"time_left": match_time_left, "team_scores": team_scores.duplicate(true), "score_limit": score_limit, "active": match_active}
 
 func host_match(capacity: int, port: int = DEFAULT_PORT) -> Error:
     if not PLAYER_CAPACITIES.has(capacity):
@@ -48,6 +85,12 @@ func host_match(capacity: int, port: int = DEFAULT_PORT) -> Error:
     player_health.clear()
     player_scores.clear()
     shot_cooldowns.clear()
+    movement_times.clear()
+    respawn_timers.clear()
+    spawn_protection.clear()
+    match_active = false
+    match_time_left = match_duration
+    team_scores = {0: 0, 1: 0}
     player_roster[local_player_id] = {"team": 0, "name": "HOST"}
     player_health[local_player_id] = 100
     player_scores[local_player_id] = 0
@@ -81,6 +124,10 @@ func leave_match() -> void:
     player_health.clear()
     player_scores.clear()
     shot_cooldowns.clear()
+    movement_times.clear()
+    respawn_timers.clear()
+    spawn_protection.clear()
+    match_active = false
     roster_changed.emit(player_roster.duplicate(true))
     session_changed.emit(false, false)
 
@@ -200,6 +247,15 @@ func request_player_state(world_position: Vector3, yaw: float) -> void:
         clampf(world_position.y, 0.8, 2.2),
         clampf(world_position.z, -15.0, 15.0)
     )
+    var now_ms := Time.get_ticks_msec()
+    var previous_ms := int(movement_times.get(sender, now_ms - 100))
+    var elapsed := clampf(float(now_ms - previous_ms) / 1000.0, 0.0, 0.25)
+    movement_times[sender] = now_ms
+    if match_active and player_positions.has(sender):
+        var previous_position: Vector3 = player_positions[sender]
+        var max_distance := 5.2 * elapsed + 0.9
+        if previous_position.distance_to(safe_position) > max_distance:
+            safe_position = previous_position.move_toward(safe_position, max_distance)
     _store_player_state(sender, safe_position, yaw)
     relay_player_state.rpc(sender, safe_position, yaw)
 
@@ -231,7 +287,7 @@ func submit_shot(weapon_index: int, pitch: float) -> void:
     _process_authoritative_shot(multiplayer.get_remote_sender_id(), weapon_index, pitch)
 
 func _process_authoritative_shot(shooter_id: int, weapon_index: int, pitch: float) -> void:
-    if not player_roster.has(shooter_id) or not player_positions.has(shooter_id):
+    if not match_active or not player_roster.has(shooter_id) or not player_positions.has(shooter_id):
         return
     if weapon_index < 0 or weapon_index > 2:
         return
@@ -255,6 +311,8 @@ func _process_authoritative_shot(shooter_id: int, weapon_index: int, pitch: floa
             continue
         if not player_positions.has(target_id):
             continue
+        if float(spawn_protection.get(target_id, 0.0)) > 0.0:
+            continue
         var target_position: Vector3 = player_positions[target_id] + Vector3(0.0, 0.9, 0.0)
         var offset := target_position - origin
         var along := offset.dot(direction)
@@ -263,6 +321,15 @@ func _process_authoritative_shot(shooter_id: int, weapon_index: int, pitch: floa
         var closest := origin + direction * along
         var miss_distance := closest.distance_to(target_position)
         if miss_distance <= 0.78 and along < best_distance:
+            var ray_query := PhysicsRayQueryParameters3D.create(origin, target_position)
+            var game_node := get_parent()
+            if game_node is Node3D:
+                var shooter_node = game_node.get("player") if shooter_id == local_player_id else null
+                if shooter_node is CollisionObject3D:
+                    ray_query.exclude = [shooter_node.get_rid()]
+                var obstruction := game_node.get_world_3d().direct_space_state.intersect_ray(ray_query)
+                if not obstruction.is_empty():
+                    continue
             best_distance = along
             best_peer = int(target_id)
     if best_peer < 0:
@@ -270,11 +337,17 @@ func _process_authoritative_shot(shooter_id: int, weapon_index: int, pitch: floa
     player_health[best_peer] = maxi(0, int(player_health.get(best_peer, 100)) - damage[weapon_index])
     if int(player_health[best_peer]) <= 0:
         player_scores[shooter_id] = int(player_scores.get(shooter_id, 0)) + 1
-        player_health[best_peer] = 100
+        var scoring_team := get_team_for_peer(shooter_id)
+        team_scores[scoring_team] = int(team_scores.get(scoring_team, 0)) + 1
+        respawn_timers[best_peer] = 3.0
+        player_health[best_peer] = 0
         broadcast_pvp_event.rpc("PLAYER %d ELIMINATED — POINT TO %d" % [best_peer, shooter_id])
         _broadcast_scores()
+        if int(team_scores[scoring_team]) >= score_limit:
+            _finish_match("SCORE LIMIT")
     else:
         broadcast_pvp_event.rpc("HIT — PLAYER %d: %d HP" % [best_peer, int(player_health[best_peer])])
+        _broadcast_scores()
 
 func start_team_match() -> bool:
     if not multiplayer.is_server() or multiplayer.multiplayer_peer == null:
@@ -297,15 +370,79 @@ func start_team_match() -> bool:
 
 @rpc("authority", "call_local", "reliable")
 func begin_team_match() -> void:
+    match_active = true
+    match_time_left = match_duration
+    team_scores = {0: 0, 1: 0}
+    player_scores.clear()
+    player_health.clear()
+    for peer_id in player_roster.keys():
+        player_scores[peer_id] = 0
+        player_health[peer_id] = 100
+    respawn_timers.clear()
+    spawn_protection.clear()
+    movement_times.clear()
     match_started.emit()
+    sync_match_state.rpc(_make_match_state())
+    _broadcast_scores()
+
+func _respawn_peer(peer_id: int) -> void:
+    if not match_active or not player_roster.has(peer_id):
+        return
+    var team := get_team_for_peer(peer_id)
+    var side := 1.0 if team == 0 else -1.0
+    var lane := float((peer_id % 3) - 1) * 1.8
+    var spawn_position := Vector3(lane, 1.0, side * 11.0)
+    player_health[peer_id] = 100
+    spawn_protection[peer_id] = 2.0
+    _store_player_state(peer_id, spawn_position, 0.0 if team == 0 else PI)
+    apply_respawn.rpc(peer_id, spawn_position)
+    _broadcast_scores()
+
+@rpc("authority", "call_local", "reliable")
+func apply_respawn(peer_id: int, spawn_position: Vector3) -> void:
+    var game_node = get_parent()
+    if peer_id == multiplayer.get_unique_id() and game_node != null and is_instance_valid(game_node.get("player")):
+        var local_player = game_node.get("player")
+        local_player.global_position = spawn_position
+        local_player.velocity = Vector3.ZERO
+        game_node.set("health", 100)
+    elif game_node != null and game_node.get("remote_avatars").has(peer_id):
+        game_node.get("remote_avatars")[peer_id].global_position = spawn_position
+    player_respawned.emit(peer_id, spawn_position)
+
+func _finish_match(reason: String) -> void:
+    if not is_host or not match_active:
+        return
+    match_active = false
+    var blue := int(team_scores.get(0, 0))
+    var red := int(team_scores.get(1, 0))
+    var winner := 0 if blue > red else (1 if red > blue else -1)
+    finish_match.rpc(winner, reason)
+
+@rpc("authority", "call_local", "reliable")
+func finish_match(winner_team: int, reason: String) -> void:
+    match_active = false
+    match_finished.emit(winner_team, reason)
+    sync_match_state.rpc(_make_match_state())
+
+@rpc("authority", "call_local", "reliable")
+func sync_match_state(state: Dictionary) -> void:
+    match_time_left = float(state.get("time_left", match_time_left))
+    team_scores = state.get("team_scores", team_scores).duplicate(true)
+    match_active = bool(state.get("active", match_active))
+    match_state_changed.emit(_make_match_state())
 
 func _broadcast_scores() -> void:
-    sync_scores.rpc(player_scores)
+    sync_scores.rpc({"players": player_scores, "teams": team_scores, "health": player_health})
 
 @rpc("authority", "call_local", "reliable")
 func sync_scores(scores: Dictionary) -> void:
-    player_scores = scores.duplicate(true)
-    score_changed.emit(player_scores.duplicate(true))
+    player_scores = scores.get("players", scores).duplicate(true)
+    if scores.has("teams"):
+        team_scores = scores["teams"].duplicate(true)
+    if scores.has("health"):
+        player_health = scores["health"].duplicate(true)
+    score_changed.emit(scores.duplicate(true))
 
 @rpc("authority", "call_local", "reliable")
 func broadcast_pvp_event(message: String) -> void:
