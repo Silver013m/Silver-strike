@@ -33,6 +33,8 @@ var movement_times: Dictionary = {}
 var respawn_timers: Dictionary = {}
 var spawn_protection: Dictionary = {}
 var state_broadcast_timer := 0.0
+var player_ammo: Dictionary = {}
+var reload_finish_times: Dictionary = {}
 
 func _ready() -> void:
     set_process(true)
@@ -51,6 +53,16 @@ func _process(delta: float) -> void:
         if float(respawn_timers[peer_id]) <= 0.0:
             respawn_timers.erase(peer_id)
             _respawn_peer(int(peer_id))
+    for peer_id in reload_finish_times.keys():
+        if Time.get_ticks_msec() / 1000.0 >= float(reload_finish_times[peer_id]):
+            reload_finish_times.erase(peer_id)
+            var ammo_state: Dictionary = player_ammo.get(peer_id, {})
+            var weapon_index := int(ammo_state.get("weapon", 0))
+            var mags := [30, 40, 8]
+            var reserves := [120, 160, 48]
+            ammo_state["ammo"] = int(mags[weapon_index])
+            ammo_state["reserve"] = int(reserves[weapon_index])
+            player_ammo[peer_id] = ammo_state
     for peer_id in spawn_protection.keys():
         spawn_protection[peer_id] = maxf(0.0, float(spawn_protection[peer_id]) - delta)
         if float(spawn_protection[peer_id]) <= 0.0:
@@ -85,6 +97,8 @@ func host_match(capacity: int, port: int = DEFAULT_PORT) -> Error:
     player_health.clear()
     player_scores.clear()
     shot_cooldowns.clear()
+    player_ammo.clear()
+    reload_finish_times.clear()
     movement_times.clear()
     respawn_timers.clear()
     spawn_protection.clear()
@@ -94,6 +108,7 @@ func host_match(capacity: int, port: int = DEFAULT_PORT) -> Error:
     player_roster[local_player_id] = {"team": 0, "name": "HOST"}
     player_health[local_player_id] = 100
     player_scores[local_player_id] = 0
+    _initialize_player_ammo(local_player_id)
     roster_changed.emit(player_roster.duplicate(true))
     session_changed.emit(true, true)
     connection_status.emit("ROOM READY — PORT %d — %d PLAYERS" % [port, capacity])
@@ -153,6 +168,7 @@ func _on_peer_connected(peer_id: int) -> void:
     player_roster[peer_id] = {"team": team, "name": "PLAYER %02d" % peer_id}
     player_health[peer_id] = 100
     player_scores[peer_id] = 0
+    _initialize_player_ammo(peer_id)
     _broadcast_roster()
     connection_status.emit("PLAYER %d JOINED" % peer_id)
 
@@ -165,6 +181,11 @@ func _on_peer_disconnected(peer_id: int) -> void:
     player_health.erase(peer_id)
     player_scores.erase(peer_id)
     shot_cooldowns.erase(peer_id)
+    player_ammo.erase(peer_id)
+    reload_finish_times.erase(peer_id)
+    movement_times.erase(peer_id)
+    respawn_timers.erase(peer_id)
+    spawn_protection.erase(peer_id)
     _broadcast_roster()
     _broadcast_scores()
     connection_status.emit("PLAYER %d LEFT" % peer_id)
@@ -272,6 +293,36 @@ func _store_player_state(peer_id: int, world_position: Vector3, yaw: float) -> v
     player_positions[peer_id] = world_position
     player_yaws[peer_id] = wrapf(yaw, -PI, PI)
 
+func _initialize_player_ammo(peer_id: int) -> void:
+    player_ammo[peer_id] = {"weapon": 0, "ammo": 30, "reserve": 120}
+
+func request_reload(weapon_index: int) -> void:
+    if multiplayer.multiplayer_peer == null or weapon_index < 0 or weapon_index > 2:
+        return
+    if multiplayer.is_server():
+        _process_reload_request(local_player_id, weapon_index)
+    else:
+        submit_reload.rpc_id(1, weapon_index)
+
+@rpc("any_peer", "call_remote", "reliable")
+func submit_reload(weapon_index: int) -> void:
+    if multiplayer.is_server() and weapon_index >= 0 and weapon_index <= 2:
+        _process_reload_request(multiplayer.get_remote_sender_id(), weapon_index)
+
+func _process_reload_request(peer_id: int, weapon_index: int) -> void:
+    if not match_active or not player_roster.has(peer_id) or reload_finish_times.has(peer_id):
+        return
+    var ammo_state: Dictionary = player_ammo.get(peer_id, {"weapon": weapon_index, "ammo": 0, "reserve": 0})
+    var mags := [30, 40, 8]
+    var ammo := int(ammo_state.get("ammo", 0))
+    var reserve := int(ammo_state.get("reserve", 0))
+    if ammo >= int(mags[weapon_index]) or reserve <= 0:
+        return
+    ammo_state["weapon"] = weapon_index
+    player_ammo[peer_id] = ammo_state
+    var reloads := [1.5, 1.35, 1.8]
+    reload_finish_times[peer_id] = Time.get_ticks_msec() / 1000.0 + float(reloads[weapon_index])
+
 func request_shot(weapon_index: int, pitch: float) -> void:
     if multiplayer.multiplayer_peer == null:
         return
@@ -291,12 +342,20 @@ func _process_authoritative_shot(shooter_id: int, weapon_index: int, pitch: floa
         return
     if weapon_index < 0 or weapon_index > 2:
         return
+    if int(player_health.get(shooter_id, 100)) <= 0 or reload_finish_times.has(shooter_id):
+        return
     var now := Time.get_ticks_msec() / 1000.0
     var previous := float(shot_cooldowns.get(shooter_id, 0.0))
     var cooldowns := [0.22, 0.105, 0.72]
     if now - previous < cooldowns[weapon_index]:
         return
     shot_cooldowns[shooter_id] = now
+    var ammo_state: Dictionary = player_ammo.get(shooter_id, {"weapon": weapon_index, "ammo": 0, "reserve": 0})
+    if int(ammo_state.get("ammo", 0)) <= 0:
+        return
+    ammo_state["weapon"] = weapon_index
+    ammo_state["ammo"] = int(ammo_state.get("ammo", 0)) - 1
+    player_ammo[shooter_id] = ammo_state
     var shooter_team := get_team_for_peer(shooter_id)
     var origin: Vector3 = player_positions[shooter_id] + Vector3(0.0, 1.45, 0.0)
     var yaw := float(player_yaws.get(shooter_id, 0.0))
@@ -378,7 +437,9 @@ func begin_team_match() -> void:
     for peer_id in player_roster.keys():
         player_scores[peer_id] = 0
         player_health[peer_id] = 100
+        _initialize_player_ammo(int(peer_id))
     respawn_timers.clear()
+    reload_finish_times.clear()
     spawn_protection.clear()
     movement_times.clear()
     match_started.emit()
