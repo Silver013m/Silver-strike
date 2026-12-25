@@ -57,20 +57,24 @@ jobs:
 
       - name: Configure Godot Android export
         run: |
-          mkdir -p "$HOME/.config/godot"
+          mkdir -p "$HOME/.config/godot" "$HOME/.android"
+          keytool -genkeypair -noprompt -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
           cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
           [gd_resource type="EditorSettings" format=3]
 
           [resource]
           export/android/android_sdk_path = "$ANDROID_HOME"
           export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$HOME/.android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_password = "android"
           EOF
           cat "$HOME/.config/godot/editor_settings-4.tres"
 
       - name: Import and build Android APK
         run: |
-          godot --headless --editor --path "$GITHUB_WORKSPACE" --quit
-          godot --headless --path "$GITHUB_WORKSPACE" --export-debug "Android" "$GITHUB_WORKSPACE/build/SILVER-STRIKE.apk"
+          godot --headless --editor --path "$GITHUB_WORKSPACE" --quit --verbose
+          godot --headless --path "$GITHUB_WORKSPACE" --export-debug "Android" "$GITHUB_WORKSPACE/build/SILVER-STRIKE.apk" --verbose
           test -s build/SILVER-STRIKE.apk
 
       - name: Verify APK
