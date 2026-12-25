@@ -18,6 +18,8 @@ var boot_material: StandardMaterial3D
 var follows_parent := false
 var action_kick := 0.0
 var is_reloading := false
+var is_crouched := false
+var jump_pose := 0.0
 
 func _ready() -> void:
     follows_parent = get_parent() is CharacterBody3D
@@ -159,6 +161,7 @@ func _process(delta: float) -> void:
         target_motion = clampf(distance / maxf(delta, 0.001) / 4.8, 0.0, 1.0)
     moving_amount = lerpf(moving_amount, target_motion, 1.0 - exp(-delta * 9.0))
     action_kick = move_toward(action_kick, 0.0, delta * 1.9)
+    jump_pose = move_toward(jump_pose, 0.0, delta * 2.8)
     animation_time += delta * lerpf(1.5, 9.5, moving_amount)
     var stride := sin(animation_time) * 0.48 * moving_amount
     left_leg.rotation.x = stride
@@ -166,7 +169,8 @@ func _process(delta: float) -> void:
     var reload_pose := 1.0 if is_reloading else 0.0
     left_arm.rotation.x = -stride * 0.55 - 0.12 - reload_pose * 0.22
     right_arm.rotation.x = stride * 0.55 - 0.12 - reload_pose * 0.52
-    body_root.position.y = absf(sin(animation_time * 2.0)) * 0.035 * moving_amount
+    body_root.position.y = absf(sin(animation_time * 2.0)) * 0.035 * moving_amount + jump_pose - (0.22 if is_crouched else 0.0)
+    body_root.scale.y = 0.88 if is_crouched else 1.0
     weapon_root.position.y = 0.02 + absf(sin(animation_time * 2.0)) * 0.018 * moving_amount + reload_pose * 0.07
     weapon_root.rotation.x = action_kick + reload_pose * 0.34
     weapon_root.rotation.z = -0.10 + sin(animation_time * 0.5) * 0.025 * moving_amount
@@ -176,6 +180,12 @@ func play_shot() -> void:
 
 func set_reloading(value: bool) -> void:
     is_reloading = value
+
+func set_crouched(value: bool) -> void:
+    is_crouched = value
+
+func play_jump() -> void:
+    jump_pose = 0.16
 
 func set_team(value: int) -> void:
     team = value
