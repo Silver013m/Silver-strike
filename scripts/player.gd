@@ -1,5 +1,11 @@
 extends CharacterBody3D
 
+const WEAPON_MODEL_URLS := [
+    "https://cdn.3dassets.dev/assets/28502/v1/model.glb",
+    "https://cdn.3dassets.dev/assets/27545/v1/model.glb",
+    "https://cdn.3dassets.dev/assets/27548/v1/model.glb"
+]
+
 const SPEED := 5.2
 const MOUSE_SENS := 0.0022
 var camera: Camera3D
@@ -62,11 +68,6 @@ func _ready() -> void:
     if not OS.has_feature("mobile"):
         Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
-const WEAPON_MODEL_URLS := [
-    "https://cdn.3dassets.dev/assets/28502/v1/model.glb",
-    "https://cdn.3dassets.dev/assets/27545/v1/model.glb",
-    "https://cdn.3dassets.dev/assets/27548/v1/model.glb"
-]
 var weapon_model_holder: Node3D
 var weapon_download_request: HTTPRequest
 var loading_weapon_index := -1
@@ -114,7 +115,7 @@ func _load_weapon_model(index: int) -> void:
     for child in weapon_model_holder.get_children():
         child.queue_free()
     var cache_dir := "user://weapon_models"
-    DirAccess.make_dir_recursive_absolute(cache_dir)
+    DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(cache_dir))
     var cache_path := cache_dir + "/weapon_" + str(index) + ".glb"
     if FileAccess.file_exists(cache_path):
         _instantiate_weapon_model(cache_path, index)
