@@ -1,0 +1,81 @@
+[gd_scene load_steps=12 format=3]
+
+[sub_resource type="StandardMaterial3D" id="Mat_Gunmetal"]
+albedo_color = Color(0.075, 0.09, 0.105, 1)
+metallic = 0.78
+roughness = 0.3
+
+[sub_resource type="StandardMaterial3D" id="Mat_Black"]
+albedo_color = Color(0.025, 0.03, 0.035, 1)
+metallic = 0.28
+roughness = 0.62
+
+[sub_resource type="StandardMaterial3D" id="Mat_Brass"]
+albedo_color = Color(0.55, 0.34, 0.12, 1)
+metallic = 0.82
+roughness = 0.28
+
+[sub_resource type="BoxMesh" id="Receiver"]
+size = Vector3(0.14, 0.14, 0.48)
+
+[sub_resource type="BoxMesh" id="Handguard"]
+size = Vector3(0.12, 0.12, 0.34)
+
+[sub_resource type="BoxMesh" id="Barrel"]
+size = Vector3(0.045, 0.045, 0.3)
+
+[sub_resource type="BoxMesh" id="Stock"]
+size = Vector3(0.12, 0.14, 0.25)
+
+[sub_resource type="BoxMesh" id="Magazine"]
+size = Vector3(0.105, 0.26, 0.15)
+
+[sub_resource type="BoxMesh" id="Grip"]
+size = Vector3(0.09, 0.2, 0.11)
+
+[sub_resource type="BoxMesh" id="Optic"]
+size = Vector3(0.105, 0.1, 0.14)
+
+[sub_resource type="BoxMesh" id="Sight"]
+size = Vector3(0.045, 0.055, 0.07)
+
+[node name="Rifle" type="Node3D"]
+
+[node name="Receiver" type="MeshInstance3D" parent="."]
+mesh = SubResource("Receiver")
+material_override = SubResource("Mat_Gunmetal")
+
+[node name="Handguard" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, -0.36)
+mesh = SubResource("Handguard")
+material_override = SubResource("Mat_Black")
+
+[node name="Barrel" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, -0.67)
+mesh = SubResource("Barrel")
+material_override = SubResource("Mat_Gunmetal")
+
+[node name="Stock" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, 0.34)
+mesh = SubResource("Stock")
+material_override = SubResource("Mat_Black")
+
+[node name="Magazine" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.19, -0.04)
+mesh = SubResource("Magazine")
+material_override = SubResource("Mat_Black")
+
+[node name="Grip" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.17, 0.16)
+mesh = SubResource("Grip")
+material_override = SubResource("Mat_Black")
+
+[node name="Optic" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.12, -0.1)
+mesh = SubResource("Optic")
+material_override = SubResource("Mat_Gunmetal")
+
+[node name="RearSight" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.105, 0.22)
+mesh = SubResource("Sight")
+material_override = SubResource("Mat_Brass")
