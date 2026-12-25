@@ -138,3 +138,12 @@ The source files are being transferred from the v1.7 archive. Audio assets are n
 - The manager is attached to the game scene and is ready for the lobby and gameplay replication layer.
 - **Important:** this is the networking/session foundation only. The in-game lobby UI, remote player avatars, authoritative combat replication, and complete end-to-end multiplayer match are not implemented yet.
 - No Godot editor/runtime is available in this environment; script parsing, LAN connectivity, Android permissions, gameplay synchronization, and device testing remain pending.
+
+
+## v2.6 — LAN team lobby UI
+- Added a Local Team Match entry to the main menu.
+- Added LAN lobby controls for creating a room, entering the host IP, selecting 2/4/6/8 total-player capacities, and choosing Blue or Red team.
+- Added a live roster/team count display and connection status messages.
+- LAN uses the same local Wi-Fi network or a phone hotspot and UDP port 24560. Players currently enter the host's local IP manually; automatic room discovery is not included.
+- The Start Match action remains intentionally disabled until replicated player movement, authoritative PvP damage, match scoring, and end-of-match handling are implemented.
+- This UI and networking code have not been parsed or run in Godot and have not been tested on Android devices.
