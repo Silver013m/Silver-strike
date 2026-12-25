@@ -342,6 +342,7 @@ func shoot() -> void:
     recoil_offset = 0.105 if weapon_index != 2 else 0.17
     weapon_kick = 0.075 if weapon_index == 0 else (0.045 if weapon_index == 1 else 0.16)
     camera_kick = minf(camera_kick + (0.012 if weapon_index != 2 else 0.032), 0.12)
+    _spawn_brass_casing()
     if is_instance_valid(shot_audio):
         shot_audio.pitch_scale = randf_range(0.96, 1.04) if weapon_index == 0 else randf_range(1.04, 1.12)
         shot_audio.play()
