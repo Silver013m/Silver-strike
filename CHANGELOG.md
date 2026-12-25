@@ -73,3 +73,7 @@
 - Added a resize-triggered layout refresh for window and orientation-size changes.
 
 Validation: source-level inspection and ZIP integrity checks only. Godot engine parsing, gameplay execution and Android device testing remain pending.
+## v1.8 — Weapon ammunition persistence
+- Fixed weapon switching so each weapon retains its own remaining magazine ammo and reserve ammo.
+- Switching between rifle, SMG and shotgun no longer refills the selected weapon or discards its previous ammunition state.
+- Engine parsing, gameplay execution and Android device testing are still pending.
