@@ -237,7 +237,7 @@ func _load_weapon_model(index: int) -> void:
         return
     for child in weapon_model_holder.get_children():
         child.queue_free()
-    var model_path := WEAPON_MODEL_PATHS[index]
+    var model_path: String = WEAPON_MODEL_PATHS[index]
     if not ResourceLoader.exists(model_path):
         _show_weapon_model_fallback()
         return
@@ -255,15 +255,15 @@ func _instantiate_weapon_model(path: String, index: int) -> void:
         _show_weapon_model_fallback()
         return
     weapon_model_holder.add_child(model)
-    var target_length := [0.88, 0.58, 0.98][index]
-    var source_length := [0.90, 0.584, 0.987][index]
-    var model_scale := target_length / source_length
+    var target_length: float = [0.88, 0.58, 0.98][index]
+    var source_length: float = [0.90, 0.584, 0.987][index]
+    var model_scale: float = target_length / source_length
     model.scale = Vector3.ONE * model_scale
     model.position = Vector3(0.0, -0.12, 0.0)
     _position_muzzle_effects(index)
 
 func _position_muzzle_effects(index: int) -> void:
-    var muzzle_z := [-1.18, -1.02, -1.24][index]
+    var muzzle_z: float = [-1.18, -1.02, -1.24][index]
     muzzle_flash.position = Vector3(0.34, -0.25, muzzle_z)
     muzzle_light.position = muzzle_flash.position
 
@@ -432,7 +432,7 @@ func shoot() -> void:
     if ammo <= 0:
         start_reload()
         return
-    var is_lan_match := game.game_mode == "LAN TEAM MATCH" and game.lan_session != null and multiplayer.multiplayer_peer != null
+    var is_lan_match: bool = game.game_mode == "LAN TEAM MATCH" and game.lan_session != null and multiplayer.multiplayer_peer != null
     if not is_lan_match:
         ammo -= 1
         weapon_states[weapon_index]["ammo"] = ammo
