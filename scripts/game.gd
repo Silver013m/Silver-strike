@@ -5,6 +5,7 @@ const ENEMY_SCRIPT = preload("res://scripts/enemy.gd")
 const HUD_SCRIPT = preload("res://scripts/hud.gd")
 const BARREL_SCRIPT = preload("res://scripts/explosive_barrel.gd")
 const PICKUP_SCRIPT = preload("res://scripts/pickup.gd")
+const LAN_SCRIPT = preload("res://scripts/lan_multiplayer.gd")
 
 var player: CharacterBody3D
 var hud: CanvasLayer
@@ -31,8 +32,13 @@ var pickup_counter := 0
 var active_environment: Environment
 var sun_light: DirectionalLight3D
 var mission_setpiece: Node3D
+var lan_session: Node
 
 func _ready() -> void:
+    lan_session = Node.new()
+    lan_session.name = "LANMultiplayer"
+    lan_session.set_script(LAN_SCRIPT)
+    add_child(lan_session)
     _load_progress()
     _build_environment()
     _build_arena()
