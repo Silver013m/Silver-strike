@@ -62,45 +62,23 @@ func _ready() -> void:
     if not OS.has_feature("mobile"):
         Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
+const WEAPON_MODEL_URLS := [
+    "https://cdn.3dassets.dev/assets/28502/v1/model.glb",
+    "https://cdn.3dassets.dev/assets/27545/v1/model.glb",
+    "https://cdn.3dassets.dev/assets/27548/v1/model.glb"
+]
+var weapon_model_holder: Node3D
+var weapon_download_request: HTTPRequest
+var loading_weapon_index := -1
+
 func _make_weapon() -> void:
     weapon_root = Node3D.new()
     camera.add_child(weapon_root)
     weapon_base_position = Vector3.ZERO
-    var weapon := MeshInstance3D.new()
-    var mesh := BoxMesh.new()
-    mesh.size = Vector3(0.18, 0.18, 0.72)
-    weapon.mesh = mesh
-    weapon.position = Vector3(0.34, -0.28, -0.62)
-    var mat := StandardMaterial3D.new()
-    mat.albedo_color = Color(0.12, 0.14, 0.16)
-    mat.metallic = 0.8
-    mat.roughness = 0.3
-    weapon.material_override = mat
-    weapon_root.add_child(weapon)
-    var barrel := MeshInstance3D.new()
-    var barrel_mesh := CylinderMesh.new()
-    barrel_mesh.top_radius = 0.035
-    barrel_mesh.bottom_radius = 0.035
-    barrel_mesh.height = 0.42
-    barrel.mesh = barrel_mesh
-    barrel.rotation_degrees.x = 90
-    barrel.position = Vector3(0.34, -0.25, -1.05)
-    barrel.material_override = mat
-    weapon_root.add_child(barrel)
-    var stock := MeshInstance3D.new()
-    var stock_mesh := BoxMesh.new()
-    stock_mesh.size = Vector3(0.16, 0.16, 0.34)
-    stock.mesh = stock_mesh
-    stock.position = Vector3(0.34, -0.29, -0.23)
-    stock.material_override = mat
-    weapon_root.add_child(stock)
-    var optic := MeshInstance3D.new()
-    var optic_mesh := BoxMesh.new()
-    optic_mesh.size = Vector3(0.10, 0.09, 0.20)
-    optic.mesh = optic_mesh
-    optic.position = Vector3(0.34, -0.15, -0.63)
-    optic.material_override = mat
-    weapon_root.add_child(optic)
+    weapon_model_holder = Node3D.new()
+    weapon_model_holder.position = Vector3(0.34, -0.31, -0.72)
+    weapon_model_holder.rotation.y = PI
+    weapon_root.add_child(weapon_model_holder)
     muzzle_flash = MeshInstance3D.new()
     var flash_mesh := SphereMesh.new()
     flash_mesh.radius = 0.12
@@ -122,6 +100,94 @@ func _make_weapon() -> void:
     muzzle_light.omni_range = 3.0
     muzzle_light.visible = false
     weapon_root.add_child(muzzle_light)
+    weapon_download_request = HTTPRequest.new()
+    weapon_download_request.timeout = 25.0
+    add_child(weapon_download_request)
+    weapon_download_request.request_completed.connect(_on_weapon_model_downloaded)
+    _load_weapon_model(weapon_index)
+
+func _load_weapon_model(index: int) -> void:
+    if index < 0 or index >= WEAPON_MODEL_URLS.size():
+        return
+    if not is_instance_valid(weapon_model_holder):
+        return
+    for child in weapon_model_holder.get_children():
+        child.queue_free()
+    var cache_dir := "user://weapon_models"
+    DirAccess.make_dir_recursive_absolute(cache_dir)
+    var cache_path := cache_dir + "/weapon_" + str(index) + ".glb"
+    if FileAccess.file_exists(cache_path):
+        _instantiate_weapon_model(cache_path, index)
+        return
+    if loading_weapon_index != -1:
+        return
+    loading_weapon_index = index
+    var error := weapon_download_request.request(WEAPON_MODEL_URLS[index])
+    if error != OK:
+        loading_weapon_index = -1
+        _show_weapon_model_fallback()
+
+func _on_weapon_model_downloaded(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+    var index := loading_weapon_index
+    loading_weapon_index = -1
+    if index < 0:
+        return
+    if result != HTTPRequest.RESULT_SUCCESS or response_code != 200 or body.size() < 16:
+        _show_weapon_model_fallback()
+        return
+    var cache_dir := "user://weapon_models"
+    DirAccess.make_dir_recursive_absolute(cache_dir)
+    var cache_path := cache_dir + "/weapon_" + str(index) + ".glb"
+    var file := FileAccess.open(cache_path, FileAccess.WRITE)
+    if file == null:
+        _show_weapon_model_fallback()
+        return
+    file.store_buffer(body)
+    file.close()
+    if index == weapon_index:
+        _instantiate_weapon_model(cache_path, index)
+    if index != weapon_index:
+        _load_weapon_model(weapon_index)
+
+func _instantiate_weapon_model(path: String, index: int) -> void:
+    if index != weapon_index or not is_instance_valid(weapon_model_holder):
+        return
+    var gltf := GLTFDocument.new()
+    var state := GLTFState.new()
+    var error := gltf.append_from_file(path, state)
+    if error != OK:
+        _show_weapon_model_fallback()
+        return
+    var model := gltf.generate_scene(state)
+    if model == null:
+        _show_weapon_model_fallback()
+        return
+    weapon_model_holder.add_child(model)
+    var target_length := [0.88, 0.58, 0.98][index]
+    var source_length := [0.90, 0.584, 0.987][index]
+    var model_scale := target_length / source_length
+    model.scale = Vector3.ONE * model_scale
+    model.position = Vector3(0.0, -0.12, 0.0)
+    _position_muzzle_effects(index)
+
+func _position_muzzle_effects(index: int) -> void:
+    var muzzle_z := [-1.18, -1.02, -1.24][index]
+    muzzle_flash.position = Vector3(0.34, -0.25, muzzle_z)
+    muzzle_light.position = muzzle_flash.position
+
+func _show_weapon_model_fallback() -> void:
+    # Keep a visible placeholder if the first download fails; gameplay remains available.
+    if weapon_model_holder.get_child_count() == 0:
+        var placeholder := MeshInstance3D.new()
+        var mesh := BoxMesh.new()
+        mesh.size = Vector3(0.16, 0.16, 0.62)
+        placeholder.mesh = mesh
+        var material := StandardMaterial3D.new()
+        material.albedo_color = Color(0.12, 0.14, 0.16)
+        material.metallic = 0.75
+        material.roughness = 0.32
+        placeholder.material_override = material
+        weapon_model_holder.add_child(placeholder)
 
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventKey and event.pressed and not event.echo:
@@ -299,4 +365,6 @@ func _apply_weapon_stats(refill: bool) -> void:
     reserve_ammo = int(weapon_states[weapon_index]["reserve"])
     fire_cooldown = 0.0
     if is_instance_valid(weapon_root):
-        weapon_root.scale = Vector3(1.0, 1.0, 1.0) if weapon_index == 0 else (Vector3(0.92, 0.92, 0.82) if weapon_index == 1 else Vector3(1.18, 1.12, 0.9))
+        weapon_root.scale = Vector3.ONE
+        if is_instance_valid(weapon_model_holder):
+            _load_weapon_model(weapon_index)
