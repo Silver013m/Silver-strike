@@ -187,6 +187,14 @@ The source files are being transferred from the v1.7 archive. Audio assets are n
 - **Validation boundary:** these are source-code implementations only. Godot parsing/runtime, real multi-device LAN play, Android export/APK generation, and phone testing have not been completed. Movement is client-predicted with host-side bounds/speed validation; this is not a certified anti-cheat system.
 
 
+## v3.2 — First-person weapon model loading
+- Added first-run download and local cache support for the Rifle, SMG, and Shotgun GLB models.
+- Models are cached under `user://weapon_models/`; after a successful first download they can be reused offline.
+- Fixed cache directory creation to use Godot's absolute user-data path.
+- The three GLB binaries are **not yet committed inside the repository or APK**. The first run for each weapon requires internet access; a primitive fallback remains if download/import fails.
+- Model sources are CC0 1.0: [Assault Rifle](https://3dassets.dev/assets/arctic-station-fps-kit-assault-rifle-23a5401c), [SMG](https://3dassets.dev/assets/tactical-shooter-hill-town-full-smg-627e8565), [Semi-Automatic Shotgun](https://3dassets.dev/assets/tactical-shooter-hill-town-semi-auto-shotgun-eed4a083).
+- Godot runtime import, model orientation/hand placement, Android export, and offline-after-cache behavior still need device testing.
+
 ## v3.1 — LAN match-end RPC safety fix
 - Removed a redundant authority-only match-state RPC call from the match-finished callback. The callback runs locally on every peer, so only the host is allowed to publish authoritative state; match completion is already carried by the reliable `finish_match` RPC.
 - The previous v3.0 LAN feature set remains source-level only; real multi-device gameplay, Android export, and device testing are still required.
