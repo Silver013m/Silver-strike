@@ -45,6 +45,7 @@ func _ready() -> void:
     _load_progress()
     _build_environment()
     _build_arena()
+    _build_environment_details()
     _build_tactical_cover()
     _build_mission_setpiece(0)
     _spawn_player()
@@ -104,6 +105,9 @@ func _build_environment() -> void:
     env.ambient_light_color = Color(0.35, 0.38, 0.42)
     env.ambient_light_energy = 0.55
     env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+    env.fog_enabled = true
+    env.fog_light_color = Color(0.19, 0.22, 0.25)
+    env.fog_density = 0.0045
     world.environment = env
     active_environment = env
     add_child(world)
@@ -150,6 +154,135 @@ func _build_arena() -> void:
         strip_mat.emission = Color(0.35, 0.58, 0.82)
         strip.material_override = strip_mat
         add_child(strip)
+
+
+func _build_environment_details() -> void:
+    var pipe_material := StandardMaterial3D.new()
+    pipe_material.albedo_color = Color(0.075, 0.09, 0.105)
+    pipe_material.metallic = 0.82
+    pipe_material.roughness = 0.34
+    var trim_material := StandardMaterial3D.new()
+    trim_material.albedo_color = Color(0.31, 0.34, 0.36)
+    trim_material.metallic = 0.66
+    trim_material.roughness = 0.48
+    var hazard_material := StandardMaterial3D.new()
+    hazard_material.albedo_color = Color(0.86, 0.48, 0.10)
+    hazard_material.metallic = 0.18
+    hazard_material.roughness = 0.72
+
+    # Exposed service pipes along the perimeter walls.
+    for y in [0.72, 1.02, 3.18]:
+        var pipe := MeshInstance3D.new()
+        var pipe_mesh := CylinderMesh.new()
+        pipe_mesh.top_radius = 0.055 if y < 2.0 else 0.085
+        pipe_mesh.bottom_radius = pipe_mesh.top_radius
+        pipe_mesh.height = 30.0
+        pipe.mesh = pipe_mesh
+        pipe.rotation.z = PI * 0.5
+        pipe.position = Vector3(0, y, -16.38)
+        pipe.material_override = pipe_material
+        add_child(pipe)
+    for x in [-16.38, 16.38]:
+        var pipe := MeshInstance3D.new()
+        var pipe_mesh := CylinderMesh.new()
+        pipe_mesh.top_radius = 0.06
+        pipe_mesh.bottom_radius = 0.06
+        pipe_mesh.height = 30.0
+        pipe.mesh = pipe_mesh
+        pipe.rotation.x = PI * 0.5
+        pipe.position = Vector3(x, 0.86, 0)
+        pipe.material_override = pipe_material
+        add_child(pipe)
+
+    # Overhead steel trusses and wall reinforcement.
+    for z in [-12.0, -4.0, 4.0, 12.0]:
+        _box(Vector3(0, 4.12, z), Vector3(32.0, 0.16, 0.18), Color(0.095, 0.11, 0.13), false)
+        for x in [-14.0, -7.0, 0.0, 7.0, 14.0]:
+            _box(Vector3(x, 3.92, z), Vector3(0.12, 0.42, 0.12), Color(0.18, 0.20, 0.22), false)
+
+    # Floor expansion joints, drainage channels and hazard markings.
+    for x in [-12.0, -6.0, 0.0, 6.0, 12.0]:
+        _box(Vector3(x, 0.012, 0), Vector3(0.035, 0.018, 30.0), Color(0.075, 0.085, 0.09), false)
+    for z in [-12.0, -6.0, 6.0, 12.0]:
+        _box(Vector3(0, 0.013, z), Vector3(30.0, 0.018, 0.035), Color(0.075, 0.085, 0.09), false)
+    for z in [-14.2, 14.2]:
+        _box(Vector3(0, 0.025, z), Vector3(24.0, 0.035, 0.18), hazard_material.albedo_color, false)
+        for x in range(-11, 12, 2):
+            var slash := MeshInstance3D.new()
+            var slash_mesh := BoxMesh.new()
+            slash_mesh.size = Vector3(0.55, 0.025, 0.13)
+            slash.mesh = slash_mesh
+            slash.position = Vector3(float(x), 0.052, z)
+            slash.rotation.y = -0.55
+            slash.material_override = hazard_material
+            add_child(slash)
+
+    # Reinforced storage crates with visible steel bands.
+    for pos in [Vector3(-13.2, 0.82, -7.0), Vector3(13.2, 0.82, 7.0), Vector3(-13.2, 0.82, 7.0), Vector3(13.2, 0.82, -7.0)]:
+        var crate := StaticBody3D.new()
+        crate.position = pos
+        var crate_mesh := MeshInstance3D.new()
+        var crate_box := BoxMesh.new()
+        crate_box.size = Vector3(1.45, 1.64, 1.25)
+        crate_mesh.mesh = crate_box
+        var crate_material := StandardMaterial3D.new()
+        crate_material.albedo_color = Color(0.19, 0.22, 0.23)
+        crate_material.metallic = 0.42
+        crate_material.roughness = 0.78
+        crate_mesh.material_override = crate_material
+        crate.add_child(crate_mesh)
+        for y in [-0.48, 0.48]:
+            var band := MeshInstance3D.new()
+            var band_mesh := BoxMesh.new()
+            band_mesh.size = Vector3(1.49, 0.07, 1.29)
+            band.mesh = band_mesh
+            band.position.y = y
+            band.material_override = trim_material
+            crate.add_child(band)
+        var crate_collision := CollisionShape3D.new()
+        var crate_shape := BoxShape3D.new()
+        crate_shape.size = crate_box.size
+        crate_collision.shape = crate_shape
+        crate.add_child(crate_collision)
+        add_child(crate)
+
+    # Ventilation grilles and warning lamps.
+    for x in [-10.5, 10.5]:
+        var vent := MeshInstance3D.new()
+        var vent_mesh := BoxMesh.new()
+        vent_mesh.size = Vector3(2.8, 1.15, 0.08)
+        vent.mesh = vent_mesh
+        vent.position = Vector3(x, 2.45, -16.42)
+        vent.material_override = pipe_material
+        add_child(vent)
+        for row in range(5):
+            _box(Vector3(x - 1.1 + row * 0.55, 2.45, -16.34), Vector3(0.045, 0.96, 0.035), trim_material.albedo_color, false)
+
+    for x in [-14.0, 0.0, 14.0]:
+        var lamp := OmniLight3D.new()
+        lamp.position = Vector3(x, 3.55, -15.9)
+        lamp.light_color = Color(0.68, 0.78, 0.88)
+        lamp.light_energy = 0.72
+        lamp.omni_range = 7.0
+        add_child(lamp)
+        var housing := MeshInstance3D.new()
+        var housing_mesh := BoxMesh.new()
+        housing_mesh.size = Vector3(0.75, 0.18, 0.30)
+        housing.mesh = housing_mesh
+        housing.position = lamp.position + Vector3(0, 0.20, 0)
+        housing.material_override = trim_material
+        add_child(housing)
+
+    # Small floor debris adds scale without obstructing the main combat lanes.
+    for i in range(18):
+        var debris := MeshInstance3D.new()
+        var debris_mesh := BoxMesh.new()
+        debris_mesh.size = Vector3(randf_range(0.08, 0.24), 0.025, randf_range(0.12, 0.32))
+        debris.mesh = debris_mesh
+        debris.position = Vector3(randf_range(-14.0, 14.0), 0.035, randf_range(-14.0, 14.0))
+        debris.rotation.y = randf_range(-PI, PI)
+        debris.material_override = pipe_material
+        add_child(debris)
 
 func _build_mission_setpiece(index: int) -> void:
     if is_instance_valid(mission_setpiece):
@@ -423,8 +556,11 @@ func _on_remote_player_state(peer_id: int, world_position: Vector3, yaw: float) 
         add_child(avatar)
         remote_avatars[peer_id] = avatar
     var remote: Node3D = remote_avatars[peer_id]
-    remote.global_position = world_position
-    remote.rotation.y = yaw
+    if remote.has_method("set_network_state"):
+        remote.set_network_state(world_position, yaw)
+    else:
+        remote.global_position = world_position
+        remote.rotation.y = yaw
 
 func _on_lan_roster_changed(roster: Dictionary) -> void:
     if is_instance_valid(hud) and hud.has_method("update_lan_roster"):
