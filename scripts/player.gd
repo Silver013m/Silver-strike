@@ -135,14 +135,14 @@ func toggle_view() -> void:
     third_person_enabled = not third_person_enabled
     if third_person_enabled:
         camera_rig.spring_length = 3.8
-        camera_rig.position = Vector3(0.0, 1.42, 0.0)
+        camera_rig.position = Vector3(0.0, 1.08 if crouching else 1.42, 0.0)
         camera.cull_mask = 3
         weapon_root.visible = false
         camera.fov = 76.0
         game.hud.set_message("THIRD PERSON")
     else:
         camera_rig.spring_length = 0.0
-        camera_rig.position = Vector3(0.0, 0.62, 0.0)
+        camera_rig.position = Vector3(0.0, 0.30 if crouching else 0.62, 0.0)
         camera.cull_mask = 1
         weapon_root.visible = true
         camera.fov = 82.0
@@ -559,7 +559,10 @@ func apply_authoritative_ammo(ammo_list: Array, reserve_list: Array, reload_pend
         weapon_states[index]["reserve"] = int(reserve_list[index])
     ammo = int(weapon_states[weapon_index]["ammo"])
     reserve_ammo = int(weapon_states[weapon_index]["reserve"])
+    var was_reloading := reloading
     reloading = reload_pending
+    if was_reloading and not reload_pending and game.game_mode == "LAN TEAM MATCH" and game.lan_session != null:
+        game.lan_session.publish_player_action("reload", false)
     if is_instance_valid(third_person_visual) and third_person_visual.has_method("set_reloading"):
         third_person_visual.set_reloading(reload_pending)
     if not reload_pending:
