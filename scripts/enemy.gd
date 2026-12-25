@@ -107,7 +107,7 @@ func _ready() -> void:
     var helmet := MeshInstance3D.new()
     var helmet_mesh := SphereMesh.new()
     helmet_mesh.radius = 0.25
-    helmet_mesh.height = 0.34
+    helmet_mesh.height = 0.54
     helmet.mesh = helmet_mesh
     helmet.position = Vector3(0, 1.08, 0.015)
     var helmet_mat := StandardMaterial3D.new()
