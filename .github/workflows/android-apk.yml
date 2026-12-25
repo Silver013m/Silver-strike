@@ -77,7 +77,7 @@ jobs:
               JAVA_BIN="$(command -v java)"
               test -n "$JAVA_BIN"
               JAVA_HOME_DETECTED="$(dirname "$(dirname "$(readlink -f "$JAVA_BIN")")")"
-              printf "%s\\n" "[resource]" "export/android/android_sdk_path = \"/android-sdk\"" "export/android/java_sdk_path = \"$JAVA_HOME_DETECTED\"" > "$HOME/.config/godot/editor_settings-4.tres"
+              printf "%s\n" "config_version=5" "[export]" "android/android_sdk_path = \"/android-sdk\"" "android/java_sdk_path = \"$JAVA_HOME_DETECTED\"" > "$HOME/.config/godot/editor_settings-4.tres"
               echo "Using Java: $JAVA_HOME_DETECTED"
               echo "Godot editor settings:"
               cat "$HOME/.config/godot/editor_settings-4.tres"
