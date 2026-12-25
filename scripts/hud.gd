@@ -27,6 +27,13 @@ var selected_mode := "SURVIVAL"
 var result_overlay: ColorRect
 var selected_mission := 0
 var mission_choice_label: Label
+var lan_overlay: ColorRect
+var lan_capacity: OptionButton
+var lan_ip: LineEdit
+var lan_roster: Label
+var lan_status: Label
+var lan_team_label: Label
+var lan_start_button: Button
 
 func setup(owner) -> void:
     process_mode = Node.PROCESS_MODE_ALWAYS
@@ -382,9 +389,9 @@ func show_main_menu() -> void:
     menu_panel.anchor_right = 0.5
     menu_panel.anchor_bottom = 0.5
     menu_panel.offset_left = -210
-    menu_panel.offset_top = -210
+    menu_panel.offset_top = -250
     menu_panel.offset_right = 210
-    menu_panel.offset_bottom = 210
+    menu_panel.offset_bottom = 250
     var panel_style := StyleBoxFlat.new()
     panel_style.bg_color = Color(0.055, 0.075, 0.095, 0.98)
     panel_style.border_color = Color(0.72, 0.55, 0.28, 0.9)
@@ -454,6 +461,10 @@ func show_main_menu() -> void:
     best.add_theme_font_size_override("font_size", 12)
     best.add_theme_color_override("font_color", Color(0.65, 0.72, 0.78))
     menu_panel.add_child(best)
+    var lan_button := _make_button("LOCAL TEAM MATCH", Vector2(55, 414), Vector2(310, 42))
+    root.remove_child(lan_button)
+    lan_button.pressed.connect(show_lan_lobby)
+    menu_panel.add_child(lan_button)
     selected_mission = clampi(game.campaign_mission, 0, game.unlocked_mission)
     _refresh_mission_choice()
 
@@ -482,3 +493,156 @@ func _deploy_from_menu() -> void:
     game.set_mode(selected_mode, selected_mission)
     mode_button.text = selected_mode
     update_status()
+
+
+func show_lan_lobby() -> void:
+    if is_instance_valid(lan_overlay):
+        lan_overlay.queue_free()
+    lan_overlay = ColorRect.new()
+    lan_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    lan_overlay.color = Color(0.008, 0.015, 0.025, 0.96)
+    lan_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+    lan_overlay.z_index = 40
+    root.add_child(lan_overlay)
+    var panel := Panel.new()
+    panel.anchor_left = 0.5
+    panel.anchor_top = 0.5
+    panel.anchor_right = 0.5
+    panel.anchor_bottom = 0.5
+    panel.offset_left = -250
+    panel.offset_top = -225
+    panel.offset_right = 250
+    panel.offset_bottom = 225
+    lan_overlay.add_child(panel)
+    var title := Label.new()
+    title.text = "LAN TEAM DEATHMATCH"
+    title.position = Vector2(20, 14)
+    title.size = Vector2(460, 34)
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 22)
+    title.add_theme_color_override("font_color", Color(0.92, 0.76, 0.45))
+    panel.add_child(title)
+    var capacity_label := Label.new()
+    capacity_label.text = "MATCH SIZE"
+    capacity_label.position = Vector2(28, 60)
+    capacity_label.size = Vector2(150, 28)
+    panel.add_child(capacity_label)
+    lan_capacity = OptionButton.new()
+    lan_capacity.position = Vector2(180, 56)
+    lan_capacity.size = Vector2(285, 38)
+    for option in ["2 PLAYERS — 1v1", "4 PLAYERS — 2v2", "6 PLAYERS — 3v3", "8 PLAYERS — 4v4"]:
+        lan_capacity.add_item(option)
+    lan_capacity.select(1)
+    panel.add_child(lan_capacity)
+    var ip_label := Label.new()
+    ip_label.text = "HOST IP"
+    ip_label.position = Vector2(28, 106)
+    ip_label.size = Vector2(140, 30)
+    panel.add_child(ip_label)
+    lan_ip = LineEdit.new()
+    lan_ip.position = Vector2(180, 102)
+    lan_ip.size = Vector2(285, 38)
+    lan_ip.placeholder_text = "e.g. 192.168.1.10"
+    panel.add_child(lan_ip)
+    var host_button := Button.new()
+    host_button.text = "CREATE ROOM"
+    host_button.position = Vector2(28, 152)
+    host_button.size = Vector2(210, 42)
+    host_button.pressed.connect(_lan_host)
+    panel.add_child(host_button)
+    var join_button := Button.new()
+    join_button.text = "JOIN ROOM"
+    join_button.position = Vector2(258, 152)
+    join_button.size = Vector2(210, 42)
+    join_button.pressed.connect(_lan_join)
+    panel.add_child(join_button)
+    var team_title := Label.new()
+    team_title.text = "CHOOSE YOUR TEAM"
+    team_title.position = Vector2(28, 208)
+    team_title.size = Vector2(200, 28)
+    panel.add_child(team_title)
+    var blue_button := Button.new()
+    blue_button.text = "BLUE TEAM"
+    blue_button.position = Vector2(28, 240)
+    blue_button.size = Vector2(210, 40)
+    blue_button.add_theme_color_override("font_color", Color(0.45, 0.72, 1.0))
+    blue_button.pressed.connect(func(): game.lan_session.choose_team(0))
+    panel.add_child(blue_button)
+    var red_button := Button.new()
+    red_button.text = "RED TEAM"
+    red_button.position = Vector2(258, 240)
+    red_button.size = Vector2(210, 40)
+    red_button.add_theme_color_override("font_color", Color(1.0, 0.42, 0.38))
+    red_button.pressed.connect(func(): game.lan_session.choose_team(1))
+    panel.add_child(red_button)
+    lan_team_label = Label.new()
+    lan_team_label.position = Vector2(28, 286)
+    lan_team_label.size = Vector2(440, 24)
+    lan_team_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    panel.add_child(lan_team_label)
+    lan_roster = Label.new()
+    lan_roster.position = Vector2(28, 314)
+    lan_roster.size = Vector2(440, 54)
+    lan_roster.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    lan_roster.add_theme_color_override("font_color", Color(0.82, 0.87, 0.92))
+    panel.add_child(lan_roster)
+    lan_status = Label.new()
+    lan_status.position = Vector2(28, 372)
+    lan_status.size = Vector2(440, 28)
+    lan_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    lan_status.add_theme_color_override("font_color", Color(0.92, 0.72, 0.36))
+    panel.add_child(lan_status)
+    var close_button := Button.new()
+    close_button.text = "BACK"
+    close_button.position = Vector2(28, 410)
+    close_button.size = Vector2(130, 38)
+    close_button.pressed.connect(func(): lan_overlay.queue_free())
+    panel.add_child(close_button)
+    lan_start_button = Button.new()
+    lan_start_button.text = "START MATCH (COMING NEXT)"
+    lan_start_button.position = Vector2(180, 410)
+    lan_start_button.size = Vector2(288, 38)
+    lan_start_button.disabled = true
+    panel.add_child(lan_start_button)
+    game.lan_session.roster_changed.connect(_refresh_lan_roster)
+    game.lan_session.connection_status.connect(_set_lan_status)
+    _refresh_lan_roster(game.lan_session.player_roster)
+    lan_status.text = "Same Wi-Fi / hotspot required • UDP 24560"
+
+func _lan_host() -> void:
+    var capacities := [2, 4, 6, 8]
+    var capacity := capacities[lan_capacity.selected]
+    var result: Error = game.lan_session.host_match(capacity)
+    if result == OK:
+        _set_lan_status("ROOM CREATED — SHARE YOUR LOCAL IP")
+    else:
+        _set_lan_status("HOST ERROR: " + error_string(result))
+
+func _lan_join() -> void:
+    var address := lan_ip.text.strip_edges()
+    var result: Error = game.lan_session.join_match(address)
+    if result != OK:
+        _set_lan_status("JOIN ERROR: " + error_string(result))
+
+func _set_lan_status(value: String) -> void:
+    if is_instance_valid(lan_status):
+        lan_status.text = value
+
+func _refresh_lan_roster(roster: Dictionary) -> void:
+    if not is_instance_valid(lan_roster):
+        return
+    var blue := 0
+    var red := 0
+    var rows: Array[String] = []
+    for peer_id in roster:
+        var entry: Dictionary = roster[peer_id]
+        var team := int(entry.get("team", 0))
+        if team == 0:
+            blue += 1
+        else:
+            red += 1
+        rows.append("%s — %s" % [str(entry.get("name", "PLAYER")), "BLUE" if team == 0 else "RED"])
+    lan_roster.text = "BLUE %d  |  RED %d\n%s" % [blue, red, "   •   ".join(rows)]
+    if is_instance_valid(lan_team_label):
+        var my_team := game.lan_session.get_team_for_peer(game.lan_session.local_player_id)
+        lan_team_label.text = "YOUR TEAM: " + ("BLUE" if my_team == 0 else "RED") if not roster.is_empty() else "NOT CONNECTED"
