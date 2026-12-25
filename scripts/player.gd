@@ -156,7 +156,7 @@ func _process(delta: float) -> void:
         weapon_root.rotation.x = lerpf(weapon_root.rotation.x, 0.0, minf(1.0, delta * 12.0))
 
 func _physics_process(delta: float) -> void:
-    if game.game_over:
+    if game.game_over or (game.game_mode == "LAN TEAM MATCH" and game.health <= 0):
         return
     fire_cooldown = maxf(0.0, fire_cooldown - delta)
     if flash_time > 0.0:
@@ -236,6 +236,8 @@ func shoot() -> void:
 func start_reload() -> void:
     if reloading or ammo == max_ammo or reserve_ammo <= 0:
         return
+    if game.game_mode == "LAN TEAM MATCH" and game.lan_session != null:
+        game.lan_session.request_reload(weapon_index)
     reloading = true
     reload_time = float(weapons[weapon_index]["reload"])
     game.hud.set_message("RELOADING")
