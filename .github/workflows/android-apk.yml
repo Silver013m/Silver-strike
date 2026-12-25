@@ -75,6 +75,7 @@ jobs:
 
       - name: Import and build Android APK
         run: |
+          mkdir -p "$GITHUB_WORKSPACE/build"
           godot --headless --editor --path "$GITHUB_WORKSPACE" --quit --verbose
           godot --headless --path "$GITHUB_WORKSPACE" --export-debug "Android" "$GITHUB_WORKSPACE/build/SILVER-STRIKE.apk" --verbose
           test -s build/SILVER-STRIKE.apk
