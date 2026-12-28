@@ -246,3 +246,10 @@ The source files are being transferred from the v1.7 archive. Audio assets are n
 - The controller is initialized after the world environment and key directional light are created; existing gameplay, touch controls, campaign flow, and LAN systems are not modified.
 - This is a graphics/performance foundation, not a claim of completed AAA art replacement. Realistic soldier, environment, and weapon asset integration remains a separate content pass. GL Compatibility also limits some advanced rendering features, so the current profiles prioritize Android compatibility.
 - Godot import, runtime validation, APK export, and physical-device FPS/thermal testing must pass before this change is considered verified.
+
+
+## v3.2 — Lightweight battlefield dressing
+- Added perimeter sandbag positions, broken concrete slabs, exposed reinforcement rods, deterministic rubble scatter, and subtle ground-wear patches.
+- Kept the center combat approach clear and used procedural meshes/materials so no external downloads or extra asset licenses are required.
+- Decorative geometry is intentionally lightweight; this is a visual-detail pass, not a replacement with scanned photogrammetry or high-end PBR environment assets.
+- Godot import/runtime validation and Android device testing are still required.
