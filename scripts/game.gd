@@ -578,6 +578,63 @@ func _build_mission_setpiece(index: int) -> void:
             _mission_prop(Vector3(-11, 2.0, 11), Vector3(2.0, 4.0, 2.0), palette[1], false)
             _mission_prop(Vector3(11, 2.0, 11), Vector3(2.0, 4.0, 2.0), palette[1], false)
             _mission_prop(Vector3(0, 2.0, -15.0), Vector3(9.0, 4.0, 0.5), palette[0], true)
+    _build_mission_evidence(index)
+
+func _build_mission_evidence(index: int) -> void:
+    var headings := [
+        "PORT AUTHORITY // RELAY OFFLINE",
+        "FREIGHT MANIFEST 07-B // SEALED",
+        "FIELD RECORDER // UNIT 04",
+        "EVACUATION ROUTE // JAMMED",
+        "AEGIS MERIDIAN // AUDIT PURGED",
+        "EMERGENCY RELAY // TRANSMISSION READY"
+    ]
+    var details := [
+        "EMERGENCY CHANNEL LOST  |  ACCESS ROAD REQUIRED",
+        "DECLARED CARGO DOES NOT MATCH THE LOAD RECORD",
+        "ENCRYPTED FIELD LOG RECOVERED  |  VERIFY SOURCE",
+        "RESPONDER CHANNEL DISABLED FROM INSIDE THE PORT",
+        "UNIT REPORT WITHHELD  |  CONTROL ROOM KEY REQUIRED",
+        "EVIDENCE BROADCASTING  |  PUBLIC CHANNEL RESTORED"
+    ]
+    var panel := StaticBody3D.new()
+    panel.name = "MissionEvidencePanel"
+    panel.position = Vector3(0, 2.05, -12.2)
+    var panel_mesh := MeshInstance3D.new()
+    var panel_box := BoxMesh.new()
+    panel_box.size = Vector3(8.4, 1.65, 0.18)
+    panel_mesh.mesh = panel_box
+    var panel_material := StandardMaterial3D.new()
+    panel_material.albedo_color = Color(0.035, 0.048, 0.055)
+    panel_material.metallic = 0.58
+    panel_material.roughness = 0.54
+    panel_mesh.material_override = panel_material
+    panel.add_child(panel_mesh)
+    var collision := CollisionShape3D.new()
+    var collision_box := BoxShape3D.new()
+    collision_box.size = panel_box.size
+    collision.shape = collision_box
+    panel.add_child(collision)
+    mission_setpiece.add_child(panel)
+
+    var display := Label3D.new()
+    display.name = "MissionEvidenceText"
+    display.text = headings[index] + "\\n" + details[index]
+    display.position = Vector3(0, 0.0, -0.105)
+    display.font_size = 30
+    display.pixel_size = 0.0065
+    display.outline_size = 7
+    display.modulate = Color(0.78, 0.86, 0.86)
+    display.no_depth_test = false
+    panel.add_child(display)
+
+    var status_light := OmniLight3D.new()
+    status_light.position = Vector3(3.75, 0.55, -0.28)
+    status_light.light_color = Color(0.92, 0.19, 0.08) if index < 5 else Color(0.18, 0.78, 0.42)
+    status_light.light_energy = 0.65
+    status_light.omni_range = 4.5
+    panel.add_child(status_light)
+
 
 func _mission_prop(pos: Vector3, dimensions: Vector3, tint: Color, solid: bool) -> void:
     var holder: Node3D
