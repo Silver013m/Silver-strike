@@ -54,6 +54,7 @@ func _ready() -> void:
     _build_environment()
     _build_arena()
     _build_environment_details()
+    _build_port_skyline()
     _build_rain()
     _build_tactical_cover()
     _build_mission_setpiece(0)
@@ -305,6 +306,81 @@ func _build_environment_details() -> void:
     # Roadside military barriers and damaged vehicle silhouettes.
     for pos in [Vector3(-18.5, 0.0, -7.0), Vector3(18.5, 0.0, 7.0), Vector3(-7.0, 0.0, 18.5), Vector3(7.0, 0.0, -18.5)]:
         _urban_barrier(pos)
+
+func _build_port_skyline() -> void:
+    var steel := StandardMaterial3D.new()
+    steel.albedo_color = Color(0.085, 0.105, 0.12)
+    steel.metallic = 0.72
+    steel.roughness = 0.48
+    var weathered_red := StandardMaterial3D.new()
+    weathered_red.albedo_color = Color(0.28, 0.105, 0.075)
+    weathered_red.metallic = 0.22
+    weathered_red.roughness = 0.86
+    var weathered_blue := StandardMaterial3D.new()
+    weathered_blue.albedo_color = Color(0.10, 0.17, 0.21)
+    weathered_blue.metallic = 0.24
+    weathered_blue.roughness = 0.84
+    var warning := StandardMaterial3D.new()
+    warning.albedo_color = Color(0.82, 0.32, 0.075)
+    warning.emission_enabled = true
+    warning.emission = Color(0.22, 0.045, 0.008)
+
+    # Two distant gantry cranes establish the port silhouette beyond the combat blocks.
+    for crane_index in range(2):
+        var crane_x := -34.0 if crane_index == 0 else 34.0
+        var crane_z := -43.0 if crane_index == 0 else 43.0
+        for side in [-1.0, 1.0]:
+            _box(Vector3(crane_x + side * 7.0, 10.8, crane_z),
+                Vector3(0.58, 21.6, 0.62), steel.albedo_color, false)
+            _box(Vector3(crane_x + side * 7.0, 2.2, crane_z),
+                Vector3(2.2, 0.5, 2.0), Color(0.11, 0.13, 0.14), false)
+            var brace := MeshInstance3D.new()
+            var brace_mesh := BoxMesh.new()
+            brace_mesh.size = Vector3(0.24, 14.0, 0.28)
+            brace.mesh = brace_mesh
+            brace.position = Vector3(crane_x + side * 3.8, 10.0, crane_z)
+            brace.rotation.z = side * -0.55
+            brace.material_override = steel
+            add_child(brace)
+        _box(Vector3(crane_x, 22.0, crane_z), Vector3(16.0, 0.72, 0.82), steel.albedo_color, false)
+        _box(Vector3(crane_x + 9.0, 21.5, crane_z), Vector3(8.0, 0.42, 0.48), steel.albedo_color, false)
+        _box(Vector3(crane_x + 2.0, 21.2, crane_z), Vector3(1.7, 1.1, 1.5), Color(0.12, 0.14, 0.15), false)
+        _box(Vector3(crane_x + 2.0, 16.8, crane_z), Vector3(0.055, 8.0, 0.055), steel.albedo_color, false)
+        _box(Vector3(crane_x + 2.0, 12.6, crane_z), Vector3(1.0, 0.22, 0.7), steel.albedo_color, false)
+        for side in [-1.0, 1.0]:
+            var beacon := OmniLight3D.new()
+            beacon.position = Vector3(crane_x + side * 7.0, 22.8, crane_z)
+            beacon.light_color = Color(1.0, 0.22, 0.10)
+            beacon.light_energy = 0.42
+            beacon.omni_range = 5.0
+            add_child(beacon)
+            _box(beacon.position, Vector3(0.18, 0.24, 0.18), warning.albedo_color, false)
+
+    # Weathered freight containers in staggered stacks at the edge of the yard.
+    var container_specs := [
+        [Vector3(-39.0, 1.3, -18.0), weathered_red],
+        [Vector3(-39.0, 1.3, -10.0), weathered_blue],
+        [Vector3(39.0, 1.3, 17.0), weathered_blue],
+        [Vector3(39.0, 1.3, 9.0), weathered_red],
+        [Vector3(-30.0, 3.9, -18.0), weathered_blue],
+        [Vector3(30.0, 3.9, 17.0), weathered_red]
+    ]
+    for spec in container_specs:
+        var pos: Vector3 = spec[0]
+        var material: StandardMaterial3D = spec[1]
+        var container := MeshInstance3D.new()
+        var container_mesh := BoxMesh.new()
+        container_mesh.size = Vector3(7.6, 2.55, 2.55)
+        container.mesh = container_mesh
+        container.position = pos
+        container.material_override = material
+        add_child(container)
+        for rib_index in range(15):
+            var rib_x := pos.x - 3.55 + float(rib_index) * 0.51
+            _box(Vector3(rib_x, pos.y, pos.z - 1.29), Vector3(0.055, 2.34, 0.06), steel.albedo_color, false)
+        for side in [-1.0, 1.0]:
+            _box(pos + Vector3(side * 3.82, 0, 0), Vector3(0.12, 2.6, 2.62), steel.albedo_color, false)
+
 
 func _build_city_building(center: Vector3, footprint: Vector3, style: int) -> void:
     var height := footprint.y
