@@ -26,7 +26,7 @@ const CAMPAIGN_DATA := [
     {"title": "ARMORED THREAT", "objective": "Defeat the heavy target", "waves": 2, "boss_final": true},
     {"title": "NIGHT WATCH", "objective": "Secure the night-shift sector", "waves": 3, "boss_final": false},
     {"title": "LAST CHECKPOINT", "objective": "Push through the final defense", "waves": 3, "boss_final": false},
-    {"title": "SILVER STRIKE", "objective": "Defeat the final commander", "waves": 3, "boss_final": true}
+    {"title": "BLACKOUT: LAST SIGNAL", "objective": "Defeat the final commander", "waves": 3, "boss_final": true}
 ]
 var best_score := 0
 var pickup_counter := 0
