@@ -693,7 +693,7 @@ func show_main_menu() -> void:
         var quality_button := _make_button(quality_names[i], Vector2(32 + i * 91, 484), Vector2(84, 34))
         root.remove_child(quality_button)
         quality_button.add_theme_font_size_override("font_size", 12)
-        quality_button.pressed.connect(func(): _set_graphics_profile(quality_profiles[i]))
+        quality_button.pressed.connect(_set_graphics_profile.bind(quality_profiles[i]))
         menu_panel.add_child(quality_button)
 
     var adaptive_button := _make_button("ADAPTIVE: ON", Vector2(55, 524), Vector2(310, 30))
