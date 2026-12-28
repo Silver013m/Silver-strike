@@ -21,12 +21,12 @@ var campaign_complete := false
 var campaign_mission := 0
 var unlocked_mission := 0
 const CAMPAIGN_DATA := [
-    {"title": "PERIMETER BREACH", "objective": "Clear the outer perimeter", "waves": 2, "boss_final": false},
-    {"title": "DEPOT RAID", "objective": "Eliminate hostiles inside the depot", "waves": 2, "boss_final": false},
-    {"title": "ARMORED THREAT", "objective": "Defeat the heavy target", "waves": 2, "boss_final": true},
-    {"title": "NIGHT WATCH", "objective": "Secure the night-shift sector", "waves": 3, "boss_final": false},
-    {"title": "LAST CHECKPOINT", "objective": "Push through the final defense", "waves": 3, "boss_final": false},
-    {"title": "BLACKOUT: LAST SIGNAL", "objective": "Defeat the final commander", "waves": 3, "boss_final": true}
+    {"title": "SIGNAL LOST", "objective": "Secure the relay approach", "waves": 2, "boss_final": false},
+    {"title": "FREIGHT YARD", "objective": "Clear the abandoned freight yard", "waves": 2, "boss_final": false},
+    {"title": "IRON WALL", "objective": "Neutralize the armored unit", "waves": 2, "boss_final": true},
+    {"title": "NIGHTFALL", "objective": "Push through the blackout district", "waves": 3, "boss_final": false},
+    {"title": "BLACK SITE", "objective": "Breach the command compound", "waves": 3, "boss_final": false},
+    {"title": "LAST SIGNAL", "objective": "Defeat the commander and restore the relay", "waves": 3, "boss_final": true}
 ]
 var best_score := 0
 var pickup_counter := 0
