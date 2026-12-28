@@ -6,6 +6,7 @@ var target_yaw := 0.0
 var animation_time := 0.0
 var moving_amount := 0.0
 var body_root: Node3D
+var realistic_model_root: Node3D
 var left_arm: Node3D
 var right_arm: Node3D
 var left_leg: Node3D
@@ -142,6 +143,32 @@ func _build_soldier() -> void:
     _add_box(weapon_root, Vector3(0.12, 0.10, 0.12), Vector3(0, 0.12, -0.12), team_material)
 
     _apply_team_color()
+    _attach_realistic_character()
+
+func _attach_realistic_character() -> void:
+    var model_scene := load("res://assets/characters/special-forces-soldier.glb") as PackedScene
+    if model_scene == null:
+        return
+    var model_instance := model_scene.instantiate() as Node3D
+    if model_instance == null:
+        return
+    realistic_model_root = Node3D.new()
+    realistic_model_root.name = "CC0_Realistic_Tactical_Soldier"
+    add_child(realistic_model_root)
+    realistic_model_root.add_child(model_instance)
+
+    # Align the imported GLB's lowest mesh point with the soldier's ground plane.
+    var lowest_y := INF
+    var mesh_nodes := realistic_model_root.find_children("*", "MeshInstance3D", true, false)
+    for mesh_node in mesh_nodes:
+        var mesh_instance := mesh_node as MeshInstance3D
+        if mesh_instance != null and mesh_instance.mesh != null:
+            var world_bounds: AABB = mesh_instance.get_aabb() * mesh_instance.global_transform
+            lowest_y = minf(lowest_y, world_bounds.position.y)
+    if lowest_y != INF:
+        realistic_model_root.global_position.y -= lowest_y
+    body_root.visible = false
+
 
 func set_network_state(world_position: Vector3, yaw: float) -> void:
     target_position = world_position
@@ -174,6 +201,10 @@ func _process(delta: float) -> void:
     weapon_root.position.y = 0.02 + absf(sin(animation_time * 2.0)) * 0.018 * moving_amount + reload_pose * 0.07
     weapon_root.rotation.x = action_kick + reload_pose * 0.34
     weapon_root.rotation.z = -0.10 + sin(animation_time * 0.5) * 0.025 * moving_amount
+    if is_instance_valid(realistic_model_root):
+        realistic_model_root.position.y = absf(sin(animation_time * 2.0)) * 0.035 * moving_amount + jump_pose - (0.18 if is_crouched else 0.0)
+        realistic_model_root.rotation.z = sin(animation_time) * 0.018 * moving_amount + action_kick * 0.08
+        realistic_model_root.scale.y = 0.90 if is_crouched else 1.0
 
 func play_shot() -> void:
     action_kick = minf(action_kick + 0.085, 0.22)
