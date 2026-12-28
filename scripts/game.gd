@@ -106,12 +106,18 @@ func _build_environment() -> void:
     var env := Environment.new()
     env.background_mode = Environment.BG_SKY
     env.sky = Sky.new()
-    var sky_mat := ProceduralSkyMaterial.new()
-    sky_mat.sky_top_color = Color(0.035, 0.045, 0.06)
-    sky_mat.sky_horizon_color = Color(0.16, 0.18, 0.20)
-    sky_mat.ground_bottom_color = Color(0.025, 0.028, 0.03)
-    sky_mat.ground_horizon_color = Color(0.10, 0.11, 0.12)
-    env.sky.sky_material = sky_mat
+    var panorama_texture := load("res://assets/environment/overcast_soil_puresky_1k.hdr") as Texture2D
+    if panorama_texture != null:
+        var panorama_sky := PanoramaSkyMaterial.new()
+        panorama_sky.panorama = panorama_texture
+        env.sky.sky_material = panorama_sky
+    else:
+        var fallback_sky := ProceduralSkyMaterial.new()
+        fallback_sky.sky_top_color = Color(0.035, 0.045, 0.06)
+        fallback_sky.sky_horizon_color = Color(0.16, 0.18, 0.20)
+        fallback_sky.ground_bottom_color = Color(0.025, 0.028, 0.03)
+        fallback_sky.ground_horizon_color = Color(0.10, 0.11, 0.12)
+        env.sky.sky_material = fallback_sky
     env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     env.ambient_light_color = Color(0.35, 0.38, 0.42)
     env.ambient_light_energy = 0.55
@@ -542,8 +548,9 @@ func _build_mission_setpiece(index: int) -> void:
     ]
     var palette: Array = palettes[clampi(index, 0, palettes.size() - 1)]
     var sky_material := active_environment.sky.sky_material as ProceduralSkyMaterial
-    sky_material.sky_top_color = palette[2]
-    sky_material.sky_horizon_color = palette[0].lightened(0.22)
+    if sky_material != null:
+        sky_material.sky_top_color = palette[2]
+        sky_material.sky_horizon_color = palette[0].lightened(0.22)
     active_environment.ambient_light_color = palette[0].lightened(0.18)
     if is_instance_valid(sun_light):
         sun_light.light_color = palette[1].lightened(0.25)
