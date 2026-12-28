@@ -28,6 +28,14 @@ const CAMPAIGN_DATA := [
     {"title": "BLACK SITE", "objective": "Breach the command compound", "waves": 3, "boss_final": false},
     {"title": "LAST SIGNAL", "objective": "Defeat the commander and restore the relay", "waves": 3, "boss_final": true}
 ]
+const MISSION_RADIO := [
+    {"speaker": "SWITCH", "line": "Rook, do you read? The port is dark. I have one weak channel left. Find the relay access road. Do not trust the security perimeter."},
+    {"speaker": "SWITCH", "line": "The freight manifests were altered before the blackout. Someone wanted this yard empty. Check the loading office and find the recorder."},
+    {"speaker": "ROOK", "line": "Convoy in sight. I am cutting its communications and recovering the field recorder. Keep the extraction channel open."},
+    {"speaker": "SWITCH", "line": "The residential evacuation channel was jammed from inside the port network. Civilians were moved, but nobody told the responders why."},
+    {"speaker": "SWITCH", "line": "The control building has the relay key. Rook... I found your unit's report. They refused to falsify the shipment record."},
+    {"speaker": "ROOK", "line": "This is the last relay. I am transmitting the evidence on the emergency band. Whatever happens next, the city gets the truth."}
+]
 var best_score := 0
 var pickup_counter := 0
 var active_environment: Environment
@@ -553,6 +561,9 @@ func set_mode(mode_name: String, mission_index: int = 0) -> void:
     if is_instance_valid(hud):
         hud.message_label.text = ""
         hud.update_status()
+        if mode_name == "MISSION":
+            var radio: Dictionary = MISSION_RADIO[campaign_mission]
+            hud.show_radio_transmission(str(radio["speaker"]), str(radio["line"]), 6.5)
     start_next_wave()
 
 func start_next_mission() -> void:
@@ -569,6 +580,8 @@ func start_next_mission() -> void:
     if is_instance_valid(hud):
         hud.update_status()
         hud.set_message("MISSION %02d: %s" % [campaign_mission + 1, CAMPAIGN_DATA[campaign_mission]["title"]])
+        var radio: Dictionary = MISSION_RADIO[campaign_mission]
+        hud.show_radio_transmission(str(radio["speaker"]), str(radio["line"]), 6.5)
     start_next_wave()
 
 func restart_game() -> void:
