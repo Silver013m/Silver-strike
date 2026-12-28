@@ -283,7 +283,7 @@ func _find_weapon_animation_player(node: Node) -> AnimationPlayer:
 func _play_weapon_reload_animation(opening: bool) -> void:
     if not is_instance_valid(weapon_animation_player):
         return
-    var clip_name := "magazine-open" if opening else "magazine-close" if weapon_index == 0 else "open" if opening else "close"
+    var clip_name := ""
     if weapon_index == 0:
         clip_name = "magazine-open" if opening else "magazine-close"
     else:
