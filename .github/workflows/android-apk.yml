@@ -1,8 +1,8 @@
-name: Build SILVER STRIKE Android APK
+name: Build BLACKOUT Last Signal Android APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, contest/blackout-last-signal]
     paths:
       - "export_presets.cfg"
       - "project.godot"
@@ -119,7 +119,7 @@ jobs:
         run: |
           mkdir -p "$GITHUB_WORKSPACE/build"
           godot --headless --editor --path "$GITHUB_WORKSPACE" --quit --verbose
-          godot --headless --path "$GITHUB_WORKSPACE" --export-debug "Android" "$GITHUB_WORKSPACE/build/SILVER-STRIKE.apk" --verbose
+          godot --headless --path "$GITHUB_WORKSPACE" --export-debug "Android" "$GITHUB_WORKSPACE/build/BLACKOUT-LAST-SIGNAL.apk" --verbose
           test -s build/SILVER-STRIKE.apk
 
       - name: Verify APK signature and package
@@ -131,7 +131,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: SILVER-STRIKE-Android-APK
+          name: BLACKOUT-LAST-SIGNAL-Android-APK
           path: build/SILVER-STRIKE.apk
           if-no-files-found: error
           retention-days: 14
