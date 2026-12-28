@@ -411,7 +411,7 @@ func update_status() -> void:
     if not is_instance_valid(game) or not is_instance_valid(status_label):
         return
     var weapon_name: String = game.player.weapons[game.player.weapon_index]["name"]
-    status_label.text = "SILVER STRIKE | %s | WAVE %02d | ENEMIES %02d | SCORE %05d | BEST %05d | HP %03d | %s %02d/%02d +%03d" % [game.game_mode, game.wave, game.enemies_left, game.score, game.best_score, game.health, weapon_name, game.player.ammo, game.player.max_ammo, game.player.reserve_ammo]
+    status_label.text = "BLACKOUT: LAST SIGNAL | %s | WAVE %02d | ENEMIES %02d | SCORE %05d | BEST %05d | HP %03d | %s %02d/%02d +%03d" % [game.game_mode, game.wave, game.enemies_left, game.score, game.best_score, game.health, weapon_name, game.player.ammo, game.player.max_ammo, game.player.reserve_ammo]
     if is_instance_valid(weapon_button):
         weapon_button.text = "WEAPON: " + weapon_name
     if is_instance_valid(health_bar):
@@ -613,7 +613,7 @@ func show_main_menu() -> void:
     menu_overlay.add_child(menu_panel)
 
     var title := Label.new()
-    title.text = "SILVER STRIKE"
+    title.text = "BLACKOUT: LAST SIGNAL"
     title.position = Vector2(20, 28)
     title.size = Vector2(380, 48)
     title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
