@@ -23,6 +23,9 @@ jobs:
       - name: Download CC0 3D game assets
         run: |
           mkdir -p assets/weapons/models assets/characters
+          curl --retry 3 --retry-delay 2 -fL "https://mint.gg/free-3d-models/download/special-forces-soldier.glb" -o assets/characters/special-forces-soldier.glb
+          test "$(head -c 4 assets/characters/special-forces-soldier.glb)" = "glTF"
+          test "$(stat -c%s assets/characters/special-forces-soldier.glb)" -gt 1000000
           curl --retry 3 --retry-delay 2 -fL "https://models.codelove.in/library/q-fps-guns/rifle.glb" -o assets/weapons/models/rifle.glb
           curl --retry 3 --retry-delay 2 -fL "https://models.codelove.in/library/q-fps-guns/p90.glb" -o assets/weapons/models/smg.glb
           curl --retry 3 --retry-delay 2 -fL "https://models.codelove.in/library/q-fps-guns/shotgun.glb" -o assets/weapons/models/shotgun.glb
