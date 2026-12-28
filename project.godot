@@ -15,9 +15,6 @@ window/size/window_height_override=720
 window/stretch/mode="canvas_items"
 window/handheld/orientation=0
 
-[autoload]
-IndustrialDistrictArtPass="*res://scripts/industrial_district_art_pass.gd"
-
 [rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
