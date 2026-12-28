@@ -236,3 +236,13 @@ The source files are being transferred from the v1.7 archive. Audio assets are n
 - Replaced all malformed binary weapon imports with native `.tscn` scenes. The three weapons are built from local low-poly meshes and material resources, eliminating external GLB import dependency.
 
 - Headless smoke validation filters a known dummy-renderer `mesh_get_surface_count` warning while still failing on GDScript errors, parse failures and missing resources. Real visual validation still requires a rendered desktop/Android run.
+
+
+## v3.2 — Android graphics foundation
+- Added a dedicated graphics-quality controller with Low, Medium, High, and Ultra profiles.
+- Profiles tune 3D render scale, shadow availability, atmospheric fog, ambient lighting, and frame-rate caps.
+- Adaptive quality samples frame rate and steps down after sustained low performance; it steps back up only after a longer stable period to avoid rapid profile oscillation.
+- The selected profile and adaptive-quality preference are saved locally in `user://graphics_settings.cfg`.
+- The controller is initialized after the world environment and key directional light are created; existing gameplay, touch controls, campaign flow, and LAN systems are not modified.
+- This is a graphics/performance foundation, not a claim of completed AAA art replacement. Realistic soldier, environment, and weapon asset integration remains a separate content pass. GL Compatibility also limits some advanced rendering features, so the current profiles prioritize Android compatibility.
+- Godot import, runtime validation, APK export, and physical-device FPS/thermal testing must pass before this change is considered verified.
