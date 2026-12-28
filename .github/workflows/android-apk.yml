@@ -11,6 +11,16 @@ on:
       - "assets/**"
       - "audio/**"
       - ".github/workflows/android-apk.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "export_presets.cfg"
+      - "project.godot"
+      - "scenes/**"
+      - "scripts/**"
+      - "assets/**"
+      - "audio/**"
+      - ".github/workflows/android-apk.yml"
   workflow_dispatch:
 
 jobs:
