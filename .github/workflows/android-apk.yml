@@ -11,6 +11,16 @@ on:
       - "assets/**"
       - "audio/**"
       - ".github/workflows/android-apk.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "export_presets.cfg"
+      - "project.godot"
+      - "scenes/**"
+      - "scripts/**"
+      - "assets/**"
+      - "audio/**"
+      - ".github/workflows/android-apk.yml"
   workflow_dispatch:
 
 jobs:
@@ -23,44 +33,25 @@ jobs:
       - name: Download CC0 3D game assets
         run: |
           mkdir -p assets/weapons/models assets/characters
-          curl --retry 3 --retry-delay 2 -fL "https://models.codelove.in/library/q-fps-guns/rifle.glb" -o assets/weapons/models/rifle.glb
-          curl --retry 3 --retry-delay 2 -fL "https://models.codelove.in/library/q-fps-guns/p90.glb" -o assets/weapons/models/smg.glb
-          curl --retry 3 --retry-delay 2 -fL "https://models.codelove.in/library/q-fps-guns/shotgun.glb" -o assets/weapons/models/shotgun.glb
+          curl --retry 3 --retry-delay 2 -fL "https://cdn.3dassets.dev/assets/28502/v1/model.glb" -o assets/weapons/models/rifle.glb
+          curl --retry 3 --retry-delay 2 -fL "https://cdn.3dassets.dev/assets/27545/v1/model.glb" -o assets/weapons/models/smg.glb
+          curl --retry 3 --retry-delay 2 -fL "https://cdn.3dassets.dev/assets/27548/v1/model.glb" -o assets/weapons/models/shotgun.glb
           test -s assets/weapons/models/rifle.glb
           test -s assets/weapons/models/smg.glb
           test -s assets/weapons/models/shotgun.glb
           printf "Weapon models downloaded and ready for offline APK packaging.\n"
 
-      - name: Convert weapon models for Godot 4.3
+      - name: Dequantize GLB meshes for Godot 4.3 compatibility
         run: |
-          npm install --no-save @gltf-transform/core@4 @gltf-transform/extensions@4 @gltf-transform/functions@4 meshoptimizer
-          node --input-type=module <<'NODE'
-          import { NodeIO } from '@gltf-transform/core';
-          import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-          import { dequantize } from '@gltf-transform/functions';
-          import { MeshoptDecoder } from 'meshoptimizer';
-          await MeshoptDecoder.ready;
-          const io = new NodeIO()
-            .registerExtensions(ALL_EXTENSIONS)
-            .registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
-          for (const path of [
-            'assets/weapons/models/rifle.glb',
-            'assets/weapons/models/smg.glb',
-            'assets/weapons/models/shotgun.glb'
-          ]) {
-            const doc = await io.read(path);
-            await doc.transform(dequantize());
-            for (const ext of doc.getRoot().listExtensionsUsed()) {
-              if (ext.extensionName === 'EXT_meshopt_compression') ext.dispose();
-            }
-            await io.write(path, doc);
-            console.log('Converted for Godot 4.3:', path);
-          }
-          NODE
-          for model in assets/weapons/models/*.glb; do
-            test -s "$model"
-            echo "Converted $(basename "$model"): $(stat -c%s "$model") bytes"
-          done
+          npx --yes @gltf-transform/cli dequantize assets/weapons/models/rifle.glb /tmp/rifle.glb
+          npx --yes @gltf-transform/cli dequantize assets/weapons/models/smg.glb /tmp/smg.glb
+          npx --yes @gltf-transform/cli dequantize assets/weapons/models/shotgun.glb /tmp/shotgun.glb
+          mv /tmp/rifle.glb assets/weapons/models/rifle.glb
+          mv /tmp/smg.glb assets/weapons/models/smg.glb
+          mv /tmp/shotgun.glb assets/weapons/models/shotgun.glb
+          test -s assets/weapons/models/rifle.glb
+          test -s assets/weapons/models/smg.glb
+          test -s assets/weapons/models/shotgun.glb
 
       - name: Set up Java
         uses: actions/setup-java@v4

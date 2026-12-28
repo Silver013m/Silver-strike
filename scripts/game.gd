@@ -7,6 +7,7 @@ const BARREL_SCRIPT = preload("res://scripts/explosive_barrel.gd")
 const PICKUP_SCRIPT = preload("res://scripts/pickup.gd")
 const LAN_SCRIPT = preload("res://scripts/lan_multiplayer.gd")
 const LAN_AVATAR_SCRIPT = preload("res://scripts/lan_avatar.gd")
+const GRAPHICS_SCRIPT = preload("res://scripts/graphics_quality.gd")
 
 var player: CharacterBody3D
 var hud: CanvasLayer
@@ -36,6 +37,7 @@ var mission_setpiece: Node3D
 var lan_session: Node
 var remote_avatars: Dictionary = {}
 var lan_state_timer := 0.0
+var graphics_quality: Node
 
 func _ready() -> void:
     lan_session = Node.new()
@@ -44,9 +46,15 @@ func _ready() -> void:
     add_child(lan_session)
     _load_progress()
     _build_environment()
+    graphics_quality = Node.new()
+    graphics_quality.name = "GraphicsQuality"
+    graphics_quality.set_script(GRAPHICS_SCRIPT)
+    add_child(graphics_quality)
+    graphics_quality.setup(active_environment, sun_light)
     _build_arena()
     _build_environment_details()
     _build_tactical_cover()
+    _build_battlefield_dressing()
     _build_mission_setpiece(0)
     _spawn_player()
     hud = CanvasLayer.new()
@@ -408,6 +416,93 @@ func _build_tactical_cover() -> void:
         drum.game = self
         add_child(drum)
 
+func _build_battlefield_dressing() -> void:
+    var concrete := StandardMaterial3D.new()
+    concrete.albedo_color = Color(0.24, 0.25, 0.24)
+    concrete.roughness = 0.96
+    var chipped := StandardMaterial3D.new()
+    chipped.albedo_color = Color(0.34, 0.32, 0.28)
+    chipped.roughness = 1.0
+    var sandbag_mat := StandardMaterial3D.new()
+    sandbag_mat.albedo_color = Color(0.34, 0.31, 0.23)
+    sandbag_mat.roughness = 1.0
+    var rust := StandardMaterial3D.new()
+    rust.albedo_color = Color(0.22, 0.105, 0.055)
+    rust.metallic = 0.42
+    rust.roughness = 0.88
+
+    # Low sandbag firing positions along the perimeter; the center lane stays open.
+    for side in [-1.0, 1.0]:
+        for row in range(2):
+            for i in range(5):
+                var bag := MeshInstance3D.new()
+                var bag_mesh := CapsuleMesh.new()
+                bag_mesh.radius = 0.23
+                bag_mesh.height = 0.82
+                bag.mesh = bag_mesh
+                bag.position = Vector3(side * (11.4 + row * 0.48), 0.22 + (i % 2) * 0.035, -8.0 + i * 0.82)
+                bag.rotation.z = PI * 0.5
+                bag.material_override = sandbag_mat
+                add_child(bag)
+
+    # Broken concrete wall fragments and exposed reinforcement.
+    var broken_positions := [
+        Vector3(-14.2, 0.9, -3.2), Vector3(14.1, 0.72, 4.8),
+        Vector3(-10.8, 0.55, 13.2), Vector3(10.6, 0.62, -13.1)
+    ]
+    for i in range(broken_positions.size()):
+        var slab := MeshInstance3D.new()
+        var slab_mesh := BoxMesh.new()
+        slab_mesh.size = Vector3(2.4 + float(i % 2) * 0.8, 1.15 + float(i % 3) * 0.25, 0.34)
+        slab.mesh = slab_mesh
+        slab.position = broken_positions[i]
+        slab.rotation = Vector3(0.08 * float(i), 0.0, [-0.16, 0.12, -0.22, 0.18][i])
+        slab.material_override = concrete if i % 2 == 0 else chipped
+        add_child(slab)
+        for rod_index in range(3):
+            var rod := MeshInstance3D.new()
+            var rod_mesh := CylinderMesh.new()
+            rod_mesh.top_radius = 0.025
+            rod_mesh.bottom_radius = 0.025
+            rod_mesh.height = 0.95
+            rod.mesh = rod_mesh
+            rod.position = slab.position + Vector3(-0.65 + rod_index * 0.58, 0.72, 0.12)
+            rod.rotation_degrees = Vector3(0, 0, 72.0 + rod_index * 9.0)
+            rod.material_override = rust
+            add_child(rod)
+
+    # Scattered rubble clusters kept outside the main player approach.
+    var rng := RandomNumberGenerator.new()
+    rng.seed = 41327
+    for i in range(34):
+        var rubble := MeshInstance3D.new()
+        var rubble_mesh := BoxMesh.new()
+        rubble_mesh.size = Vector3(rng.randf_range(0.16, 0.62), rng.randf_range(0.08, 0.28), rng.randf_range(0.18, 0.58))
+        rubble.mesh = rubble_mesh
+        rubble.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        var edge := -1.0 if i % 2 == 0 else 1.0
+        rubble.position = Vector3(edge * rng.randf_range(8.8, 15.4), rubble_mesh.size.y * 0.5, rng.randf_range(-15.0, 15.0))
+        rubble.rotation = Vector3(rng.randf_range(-0.2, 0.2), rng.randf_range(-PI, PI), rng.randf_range(-0.18, 0.18))
+        rubble.material_override = concrete if i % 3 == 0 else chipped
+        add_child(rubble)
+
+    # Subtle ground wear patches add visual breakup without expensive textures.
+    for i in range(12):
+        var stain := MeshInstance3D.new()
+        var stain_mesh := CylinderMesh.new()
+        stain_mesh.top_radius = rng.randf_range(0.45, 1.15)
+        stain_mesh.bottom_radius = stain_mesh.top_radius
+        stain_mesh.height = 0.012
+        stain.mesh = stain_mesh
+        stain.position = Vector3(rng.randf_range(-14.0, 14.0), 0.018, rng.randf_range(-14.0, 14.0))
+        stain.scale = Vector3(1.0, 1.0, rng.randf_range(0.45, 1.0))
+        var stain_material := StandardMaterial3D.new()
+        stain_material.albedo_color = Color(0.105, 0.105, 0.095, 0.48)
+        stain_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+        stain_material.roughness = 1.0
+        stain.material_override = stain_material
+        add_child(stain)
+
 func _box(pos: Vector3, size: Vector3, color: Color, collision: bool) -> void:
     var body := StaticBody3D.new() if collision else Node3D.new()
     body.position = pos
@@ -648,3 +743,8 @@ func _on_lan_match_finished(winner_team: int, reason: String) -> void:
 func _on_pvp_event(message: String) -> void:
     if is_instance_valid(hud):
         hud.set_message(message)
+
+
+func set_graphics_quality(profile_name: String, adaptive: bool = true) -> void:
+    if is_instance_valid(graphics_quality):
+        graphics_quality.set_profile(profile_name, adaptive)

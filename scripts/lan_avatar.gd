@@ -102,6 +102,7 @@ func _build_soldier() -> void:
     _add_capsule(left_arm, 0.105, 0.48, Vector3(0, -0.20, 0), torso_material)
     _add_capsule(left_arm, 0.075, 0.24, Vector3(0, -0.43, -0.015), boot_material)
     _add_capsule(left_arm, 0.13, 0.18, Vector3(0, -0.035, 0), armor_material)
+    _add_capsule(left_arm, 0.072, 0.15, Vector3(0, -0.535, -0.055), boot_material)
 
     right_arm = Node3D.new()
     right_arm.position = Vector3(0.39, 0.31, 0)
@@ -109,6 +110,7 @@ func _build_soldier() -> void:
     _add_capsule(right_arm, 0.105, 0.48, Vector3(0, -0.20, 0), torso_material)
     _add_capsule(right_arm, 0.075, 0.24, Vector3(0, -0.43, -0.015), boot_material)
     _add_capsule(right_arm, 0.13, 0.18, Vector3(0, -0.035, 0), armor_material)
+    _add_capsule(right_arm, 0.072, 0.15, Vector3(0, -0.535, -0.055), boot_material)
 
     # Team shoulder identifiers.
     _add_box(left_arm, Vector3(0.18, 0.11, 0.035), Vector3(0, -0.10, -0.105), team_material)
@@ -141,6 +143,28 @@ func _build_soldier() -> void:
     _add_box(weapon_root, Vector3(0.10, 0.22, 0.12), Vector3(0, -0.14, 0.02), boot_material)
     _add_box(weapon_root, Vector3(0.12, 0.10, 0.12), Vector3(0, 0.12, -0.12), team_material)
 
+    # Additional rifle components: adjustable stock, handguard rails, magazine,
+    # optic, front sight, muzzle brake and foregrip for a more readable silhouette.
+    _add_box(weapon_root, Vector3(0.12, 0.14, 0.25), Vector3(0, 0.015, 0.27), boot_material)
+    _add_box(weapon_root, Vector3(0.16, 0.055, 0.30), Vector3(0, -0.005, 0.31), armor_material)
+    _add_box(weapon_root, Vector3(0.045, 0.045, 0.44), Vector3(0, 0.085, -0.28), boot_material)
+    _add_box(weapon_root, Vector3(0.035, 0.035, 0.38), Vector3(0, -0.075, -0.30), armor_material)
+    _add_box(weapon_root, Vector3(0.09, 0.23, 0.13), Vector3(0, -0.17, -0.12), boot_material)
+    _add_box(weapon_root, Vector3(0.11, 0.10, 0.10), Vector3(0, 0.12, -0.30), armor_material)
+    _add_box(weapon_root, Vector3(0.075, 0.07, 0.13), Vector3(0, 0.19, -0.30), boot_material)
+    _add_box(weapon_root, Vector3(0.035, 0.10, 0.04), Vector3(0, 0.16, -0.30), team_material)
+    _add_box(weapon_root, Vector3(0.08, 0.10, 0.12), Vector3(0, 0.04, -0.61), boot_material)
+    var muzzle := MeshInstance3D.new()
+    var muzzle_mesh := CylinderMesh.new()
+    muzzle_mesh.top_radius = 0.035
+    muzzle_mesh.bottom_radius = 0.045
+    muzzle_mesh.height = 0.12
+    muzzle.mesh = muzzle_mesh
+    muzzle.rotation.x = PI * 0.5
+    muzzle.position = Vector3(0, 0.035, -0.68)
+    muzzle.material_override = armor_material
+    weapon_root.add_child(muzzle)
+
     _apply_team_color()
 
 func set_network_state(world_position: Vector3, yaw: float) -> void:
@@ -167,8 +191,12 @@ func _process(delta: float) -> void:
     left_leg.rotation.x = stride
     right_leg.rotation.x = -stride
     var reload_pose := 1.0 if is_reloading else 0.0
-    left_arm.rotation.x = -stride * 0.55 - 0.12 - reload_pose * 0.22
-    right_arm.rotation.x = stride * 0.55 - 0.12 - reload_pose * 0.52
+    # Bring both forearms forward into a stable two-handed rifle-ready stance.
+    # The left support hand reaches across the chest; the right hand stays near the grip.
+    left_arm.rotation.x = 0.78 - stride * 0.10 - reload_pose * 0.48
+    left_arm.rotation.z = 0.72
+    right_arm.rotation.x = 0.88 + stride * 0.08 - reload_pose * 0.18
+    right_arm.rotation.z = -0.16
     body_root.position.y = absf(sin(animation_time * 2.0)) * 0.035 * moving_amount + jump_pose - (0.22 if is_crouched else 0.0)
     body_root.scale.y = 0.88 if is_crouched else 1.0
     weapon_root.position.y = 0.02 + absf(sin(animation_time * 2.0)) * 0.018 * moving_amount + reload_pose * 0.07
