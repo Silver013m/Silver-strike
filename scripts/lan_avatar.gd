@@ -166,7 +166,7 @@ func _attach_realistic_character() -> void:
             var world_bounds: AABB = mesh_instance.get_aabb() * mesh_instance.global_transform
             lowest_y = minf(lowest_y, world_bounds.position.y)
     if lowest_y != INF:
-        realistic_model_root.global_position.y -= lowest_y
+        realistic_model_root.global_position.y += global_position.y - lowest_y
     body_root.visible = false
 
 
