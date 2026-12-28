@@ -120,18 +120,18 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/build"
           godot --headless --editor --path "$GITHUB_WORKSPACE" --quit --verbose
           godot --headless --path "$GITHUB_WORKSPACE" --export-debug "Android" "$GITHUB_WORKSPACE/build/BLACKOUT-LAST-SIGNAL.apk" --verbose
-          test -s build/SILVER-STRIKE.apk
+          test -s build/BLACKOUT-LAST-SIGNAL.apk
 
       - name: Verify APK signature and package
         run: |
-          file build/SILVER-STRIKE.apk
-          ls -lh build/SILVER-STRIKE.apk
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs build/SILVER-STRIKE.apk
+          file build/BLACKOUT-LAST-SIGNAL.apk
+          ls -lh build/BLACKOUT-LAST-SIGNAL.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs build/BLACKOUT-LAST-SIGNAL.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: BLACKOUT-LAST-SIGNAL-Android-APK
-          path: build/SILVER-STRIKE.apk
+          path: build/BLACKOUT-LAST-SIGNAL.apk
           if-no-files-found: error
           retention-days: 14
