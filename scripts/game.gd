@@ -120,170 +120,196 @@ func _build_environment() -> void:
     add_child(sun)
 
 func _build_arena() -> void:
-    _box(Vector3(0, -0.5, 0), Vector3(34, 1, 34), Color(0.16, 0.17, 0.18), true)
-    _box(Vector3(0, 2, -17), Vector3(34, 4, 1), Color(0.22, 0.23, 0.24), true)
-    _box(Vector3(0, 2, 17), Vector3(34, 4, 1), Color(0.22, 0.23, 0.24), true)
-    _box(Vector3(-17, 2, 0), Vector3(1, 4, 34), Color(0.20, 0.21, 0.22), true)
-    _box(Vector3(17, 2, 0), Vector3(1, 4, 34), Color(0.20, 0.21, 0.22), true)
-    for i in range(8):
-        var x := -12.0 + float(i % 4) * 8.0
-        var z := -9.0 + float(i / 4) * 18.0
-        _box(Vector3(x, 1.0, z), Vector3(1.6, 2.0, 1.6), Color(0.27, 0.28, 0.29), true)
-    for z in [-14.0, 14.0]:
-        _box(Vector3(0, 0.012, z), Vector3(22.0, 0.025, 0.12), Color(0.78, 0.56, 0.16), false)
-    for x in [-15.0, 15.0]:
-        _box(Vector3(x, 0.012, 0), Vector3(0.12, 0.025, 22.0), Color(0.78, 0.56, 0.16), false)
-    for x in [-15.8, 15.8]:
-        for z in [-11.0, 0.0, 11.0]:
-            _box(Vector3(x, 2.0, z), Vector3(0.32, 4.0, 0.32), Color(0.11, 0.13, 0.15), true)
-    for x in [-10.0, 0.0, 10.0]:
-        var light := OmniLight3D.new()
-        light.position = Vector3(x, 3.6, 0)
-        light.light_color = Color(0.58, 0.68, 0.78)
-        light.light_energy = 1.3
-        light.omni_range = 10
-        add_child(light)
-        var strip := MeshInstance3D.new()
-        var strip_mesh := BoxMesh.new()
-        strip_mesh.size = Vector3(2.4, 0.06, 0.18)
-        strip.mesh = strip_mesh
-        strip.position = Vector3(x, 3.78, 0)
-        var strip_mat := StandardMaterial3D.new()
-        strip_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-        strip_mat.albedo_color = Color(0.62, 0.78, 0.92)
-        strip_mat.emission_enabled = true
-        strip_mat.emission = Color(0.35, 0.58, 0.82)
-        strip.material_override = strip_mat
-        add_child(strip)
+    # Open, traversable combat boulevard: no artificial arena walls.
+    _box(Vector3(0, -0.55, 0), Vector3(92, 1.1, 92), Color(0.105, 0.115, 0.125), true)
+
+    var asphalt := StandardMaterial3D.new()
+    asphalt.albedo_color = Color(0.105, 0.115, 0.125)
+    asphalt.roughness = 0.96
+    var concrete := StandardMaterial3D.new()
+    concrete.albedo_color = Color(0.29, 0.30, 0.29)
+    concrete.roughness = 0.92
+
+    # Main road markings and drainage cuts.
+    for z in [-42.0, -30.0, 30.0, 42.0]:
+        _box(Vector3(0, 0.012, z), Vector3(88, 0.025, 0.16), Color(0.66, 0.56, 0.34), false)
+    for x in [-42.0, -30.0, 30.0, 42.0]:
+        _box(Vector3(x, 0.013, 0), Vector3(0.16, 0.025, 88), Color(0.66, 0.56, 0.34), false)
+    for z in range(-40, 41, 8):
+        _box(Vector3(0, 0.014, float(z)), Vector3(1.7, 0.028, 0.12), Color(0.76, 0.70, 0.53), false)
+    for x in range(-40, 41, 8):
+        _box(Vector3(float(x), 0.014, 0), Vector3(0.12, 0.028, 1.7), Color(0.76, 0.70, 0.53), false)
+
+    # Concrete sidewalks frame the combat lanes.
+    for x in [-21.0, 21.0]:
+        _box(Vector3(x, 0.10, 0), Vector3(1.6, 0.20, 84), concrete.albedo_color, false)
+    for z in [-21.0, 21.0]:
+        _box(Vector3(0, 0.10, z), Vector3(84, 0.20, 1.6), concrete.albedo_color, false)
+
+    # Low street furniture gives the player readable cover without sealing the map.
+    for pos in [Vector3(-18, 0.55, -10), Vector3(18, 0.55, 10), Vector3(-10, 0.55, 18), Vector3(10, 0.55, -18)]:
+        _box(pos, Vector3(2.2, 1.1, 0.75), Color(0.19, 0.21, 0.22), true)
+    for z in [-18.0, 18.0]:
+        for x in [-18.0, 18.0]:
+            _box(Vector3(x, 0.018, z), Vector3(2.0, 0.035, 0.12), Color(0.82, 0.55, 0.18), false)
+
+    # Damaged road plates and scattered debris, kept outside the central firing lane.
+    for i in range(28):
+        var debris := MeshInstance3D.new()
+        var slab := BoxMesh.new()
+        slab.size = Vector3(randf_range(0.18, 0.72), randf_range(0.04, 0.12), randf_range(0.16, 0.55))
+        debris.mesh = slab
+        debris.position = Vector3(randf_range(-19.0, 19.0), 0.04, randf_range(-19.0, 19.0))
+        debris.rotation.y = randf_range(-PI, PI)
+        var debris_mat := StandardMaterial3D.new()
+        debris_mat.albedo_color = Color(0.18, 0.19, 0.19).lerp(Color(0.32, 0.30, 0.27), randf())
+        debris_mat.roughness = 1.0
+        debris.material_override = debris_mat
+        add_child(debris)
 
 
 func _build_environment_details() -> void:
-    var pipe_material := StandardMaterial3D.new()
-    pipe_material.albedo_color = Color(0.075, 0.09, 0.105)
-    pipe_material.metallic = 0.82
-    pipe_material.roughness = 0.34
-    var trim_material := StandardMaterial3D.new()
-    trim_material.albedo_color = Color(0.31, 0.34, 0.36)
-    trim_material.metallic = 0.66
-    trim_material.roughness = 0.48
-    var hazard_material := StandardMaterial3D.new()
-    hazard_material.albedo_color = Color(0.86, 0.48, 0.10)
-    hazard_material.metallic = 0.18
-    hazard_material.roughness = 0.72
+    # Modular industrial-city blocks. The central 34 m combat zone stays open;
+    # buildings create streets, sightlines and vertical scale around it.
+    var blocks := [
+        [Vector3(-26.0, 0.0, -12.0), Vector3(10.0, 13.0, 16.0), 0],
+        [Vector3(26.0, 0.0, -12.0), Vector3(10.0, 15.0, 16.0), 1],
+        [Vector3(-26.0, 0.0, 12.0), Vector3(10.0, 11.0, 16.0), 2],
+        [Vector3(26.0, 0.0, 12.0), Vector3(10.0, 17.0, 16.0), 1],
+        [Vector3(-12.0, 0.0, -26.0), Vector3(16.0, 12.0, 10.0), 2],
+        [Vector3(12.0, 0.0, -26.0), Vector3(16.0, 16.0, 10.0), 0],
+        [Vector3(-12.0, 0.0, 26.0), Vector3(16.0, 10.0, 10.0), 1],
+        [Vector3(12.0, 0.0, 26.0), Vector3(16.0, 14.0, 10.0), 2],
+        [Vector3(-37.0, 0.0, -30.0), Vector3(12.0, 18.0, 12.0), 0],
+        [Vector3(37.0, 0.0, 30.0), Vector3(12.0, 20.0, 12.0), 1],
+        [Vector3(37.0, 0.0, -30.0), Vector3(12.0, 14.0, 12.0), 2],
+        [Vector3(-37.0, 0.0, 30.0), Vector3(12.0, 16.0, 12.0), 1]
+    ]
+    for block in blocks:
+        _build_city_building(block[0], block[1], int(block[2]))
 
-    # Exposed service pipes along the perimeter walls.
-    for y in [0.72, 1.02, 3.18]:
-        var pipe := MeshInstance3D.new()
-        var pipe_mesh := CylinderMesh.new()
-        pipe_mesh.top_radius = 0.055 if y < 2.0 else 0.085
-        pipe_mesh.bottom_radius = pipe_mesh.top_radius
-        pipe_mesh.height = 30.0
-        pipe.mesh = pipe_mesh
-        pipe.rotation.z = PI * 0.5
-        pipe.position = Vector3(0, y, -16.38)
-        pipe.material_override = pipe_material
-        add_child(pipe)
-    for x in [-16.38, 16.38]:
-        var pipe := MeshInstance3D.new()
-        var pipe_mesh := CylinderMesh.new()
-        pipe_mesh.top_radius = 0.06
-        pipe_mesh.bottom_radius = 0.06
-        pipe_mesh.height = 30.0
-        pipe.mesh = pipe_mesh
-        pipe.rotation.x = PI * 0.5
-        pipe.position = Vector3(x, 0.86, 0)
-        pipe.material_override = pipe_material
-        add_child(pipe)
-
-    # Overhead steel trusses and wall reinforcement.
-    for z in [-12.0, -4.0, 4.0, 12.0]:
-        _box(Vector3(0, 4.12, z), Vector3(32.0, 0.16, 0.18), Color(0.095, 0.11, 0.13), false)
-        for x in [-14.0, -7.0, 0.0, 7.0, 14.0]:
-            _box(Vector3(x, 3.92, z), Vector3(0.12, 0.42, 0.12), Color(0.18, 0.20, 0.22), false)
-
-    # Floor expansion joints, drainage channels and hazard markings.
-    for x in [-12.0, -6.0, 0.0, 6.0, 12.0]:
-        _box(Vector3(x, 0.012, 0), Vector3(0.035, 0.018, 30.0), Color(0.075, 0.085, 0.09), false)
-    for z in [-12.0, -6.0, 6.0, 12.0]:
-        _box(Vector3(0, 0.013, z), Vector3(30.0, 0.018, 0.035), Color(0.075, 0.085, 0.09), false)
-    for z in [-14.2, 14.2]:
-        _box(Vector3(0, 0.025, z), Vector3(24.0, 0.035, 0.18), hazard_material.albedo_color, false)
-        for x in range(-11, 12, 2):
-            var slash := MeshInstance3D.new()
-            var slash_mesh := BoxMesh.new()
-            slash_mesh.size = Vector3(0.55, 0.025, 0.13)
-            slash.mesh = slash_mesh
-            slash.position = Vector3(float(x), 0.052, z)
-            slash.rotation.y = -0.55
-            slash.material_override = hazard_material
-            add_child(slash)
-
-    # Reinforced storage crates with visible steel bands.
-    for pos in [Vector3(-13.2, 0.82, -7.0), Vector3(13.2, 0.82, 7.0), Vector3(-13.2, 0.82, 7.0), Vector3(13.2, 0.82, -7.0)]:
-        var crate := StaticBody3D.new()
-        crate.position = pos
-        var crate_mesh := MeshInstance3D.new()
-        var crate_box := BoxMesh.new()
-        crate_box.size = Vector3(1.45, 1.64, 1.25)
-        crate_mesh.mesh = crate_box
-        var crate_material := StandardMaterial3D.new()
-        crate_material.albedo_color = Color(0.19, 0.22, 0.23)
-        crate_material.metallic = 0.42
-        crate_material.roughness = 0.78
-        crate_mesh.material_override = crate_material
-        crate.add_child(crate_mesh)
-        for y in [-0.48, 0.48]:
-            var band := MeshInstance3D.new()
-            var band_mesh := BoxMesh.new()
-            band_mesh.size = Vector3(1.49, 0.07, 1.29)
-            band.mesh = band_mesh
-            band.position.y = y
-            band.material_override = trim_material
-            crate.add_child(band)
-        var crate_collision := CollisionShape3D.new()
-        var crate_shape := BoxShape3D.new()
-        crate_shape.size = crate_box.size
-        crate_collision.shape = crate_shape
-        crate.add_child(crate_collision)
-        add_child(crate)
-
-    # Ventilation grilles and warning lamps.
-    for x in [-10.5, 10.5]:
-        var vent := MeshInstance3D.new()
-        var vent_mesh := BoxMesh.new()
-        vent_mesh.size = Vector3(2.8, 1.15, 0.08)
-        vent.mesh = vent_mesh
-        vent.position = Vector3(x, 2.45, -16.42)
-        vent.material_override = pipe_material
-        add_child(vent)
-        for row in range(5):
-            _box(Vector3(x - 1.1 + row * 0.55, 2.45, -16.34), Vector3(0.045, 0.96, 0.035), trim_material.albedo_color, false)
-
-    for x in [-14.0, 0.0, 14.0]:
+    # Street lamps with warm sodium spill and visible metal poles.
+    for pos in [Vector3(-20, 0, -18), Vector3(20, 0, -18), Vector3(-20, 0, 18), Vector3(20, 0, 18),
+        Vector3(-18, 0, -40), Vector3(18, 0, 40), Vector3(-40, 0, 18), Vector3(40, 0, -18)]:
+        var pole := MeshInstance3D.new()
+        var pole_mesh := CylinderMesh.new()
+        pole_mesh.top_radius = 0.055
+        pole_mesh.bottom_radius = 0.09
+        pole_mesh.height = 6.2
+        pole.mesh = pole_mesh
+        pole.position = pos + Vector3(0, 3.1, 0)
+        var steel := StandardMaterial3D.new()
+        steel.albedo_color = Color(0.075, 0.085, 0.095)
+        steel.metallic = 0.78
+        steel.roughness = 0.34
+        pole.material_override = steel
+        add_child(pole)
+        _box(pos + Vector3(0.55, 6.0, 0), Vector3(1.1, 0.12, 0.24), Color(0.12, 0.13, 0.13), false)
         var lamp := OmniLight3D.new()
-        lamp.position = Vector3(x, 3.55, -15.9)
-        lamp.light_color = Color(0.68, 0.78, 0.88)
-        lamp.light_energy = 0.72
-        lamp.omni_range = 7.0
+        lamp.position = pos + Vector3(0.55, 5.85, 0)
+        lamp.light_color = Color(1.0, 0.69, 0.38)
+        lamp.light_energy = 0.8
+        lamp.omni_range = 9.0
         add_child(lamp)
-        var housing := MeshInstance3D.new()
-        var housing_mesh := BoxMesh.new()
-        housing_mesh.size = Vector3(0.75, 0.18, 0.30)
-        housing.mesh = housing_mesh
-        housing.position = lamp.position + Vector3(0, 0.20, 0)
-        housing.material_override = trim_material
-        add_child(housing)
 
-    # Small floor debris adds scale without obstructing the main combat lanes.
-    for i in range(18):
-        var debris := MeshInstance3D.new()
-        var debris_mesh := BoxMesh.new()
-        debris_mesh.size = Vector3(randf_range(0.08, 0.24), 0.025, randf_range(0.12, 0.32))
-        debris.mesh = debris_mesh
-        debris.position = Vector3(randf_range(-14.0, 14.0), 0.035, randf_range(-14.0, 14.0))
-        debris.rotation.y = randf_range(-PI, PI)
-        debris.material_override = pipe_material
-        add_child(debris)
+    # Roadside military barriers and damaged vehicle silhouettes.
+    for pos in [Vector3(-18.5, 0.0, -7.0), Vector3(18.5, 0.0, 7.0), Vector3(-7.0, 0.0, 18.5), Vector3(7.0, 0.0, -18.5)]:
+        _urban_barrier(pos)
+
+func _build_city_building(center: Vector3, footprint: Vector3, style: int) -> void:
+    var height := footprint.y
+    var body := StaticBody3D.new()
+    body.position = center + Vector3(0, height * 0.5, 0)
+    var shell := MeshInstance3D.new()
+    var shell_mesh := BoxMesh.new()
+    shell_mesh.size = footprint
+    shell.mesh = shell_mesh
+    var facade_colors := [Color(0.25, 0.27, 0.28), Color(0.31, 0.29, 0.25), Color(0.22, 0.25, 0.27)]
+    var facade := StandardMaterial3D.new()
+    facade.albedo_color = facade_colors[style]
+    facade.roughness = 0.88
+    facade.metallic = 0.12
+    shell.material_override = facade
+    body.add_child(shell)
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = footprint
+    collision.shape = shape
+    body.add_child(collision)
+    add_child(body)
+
+    var trim := StandardMaterial3D.new()
+    trim.albedo_color = Color(0.075, 0.085, 0.09)
+    trim.metallic = 0.62
+    trim.roughness = 0.48
+    var glass := StandardMaterial3D.new()
+    glass.albedo_color = Color(0.055, 0.105, 0.14)
+    glass.metallic = 0.68
+    glass.roughness = 0.22
+    glass.emission_enabled = true
+    glass.emission = Color(0.025, 0.065, 0.09)
+
+    # Recessed horizontal window bands on both street-facing sides.
+    for floor_index in range(maxi(2, int(height / 3.2))):
+        var y := 1.8 + float(floor_index) * 3.0
+        if y > height - 0.8:
+            continue
+        for side in [-1.0, 1.0]:
+            var window := MeshInstance3D.new()
+            var window_mesh := BoxMesh.new()
+            window_mesh.size = Vector3(footprint.x * 0.72, 0.92, 0.07)
+            window.mesh = window_mesh
+            window.position = center + Vector3(0, y, side * (footprint.z * 0.5 + 0.045))
+            window.material_override = glass
+            add_child(window)
+            _box(center + Vector3(0, y - 0.54, side * (footprint.z * 0.5 + 0.10)),
+                Vector3(footprint.x * 0.78, 0.12, 0.18), trim.albedo_color, false)
+        for side in [-1.0, 1.0]:
+            var side_window := MeshInstance3D.new()
+            var side_mesh := BoxMesh.new()
+            side_mesh.size = Vector3(0.07, 0.92, footprint.z * 0.62)
+            side_window.mesh = side_mesh
+            side_window.position = center + Vector3(side * (footprint.x * 0.5 + 0.045), y, 0)
+            side_window.material_override = glass
+            add_child(side_window)
+
+    # Roof parapet, HVAC housings and rooftop antenna.
+    _box(center + Vector3(0, height + 0.18, 0), Vector3(footprint.x + 0.25, 0.35, footprint.z + 0.25), trim.albedo_color, false)
+    for i in range(2):
+        _box(center + Vector3(-footprint.x * 0.22 + float(i) * footprint.x * 0.44, height + 0.75, 0),
+            Vector3(1.8, 1.1, 1.5), Color(0.14, 0.16, 0.17), false)
+    var antenna := MeshInstance3D.new()
+    var antenna_mesh := CylinderMesh.new()
+    antenna_mesh.top_radius = 0.025
+    antenna_mesh.bottom_radius = 0.035
+    antenna_mesh.height = 2.4
+    antenna.mesh = antenna_mesh
+    antenna.position = center + Vector3(footprint.x * 0.32, height + 1.35, footprint.z * 0.25)
+    antenna.material_override = trim
+    add_child(antenna)
+
+func _urban_barrier(pos: Vector3) -> void:
+    var barrier := StaticBody3D.new()
+    barrier.position = pos + Vector3(0, 0.58, 0)
+    var mesh_instance := MeshInstance3D.new()
+    var mesh := BoxMesh.new()
+    mesh.size = Vector3(2.8, 1.16, 0.72)
+    mesh_instance.mesh = mesh
+    var material := StandardMaterial3D.new()
+    material.albedo_color = Color(0.22, 0.24, 0.24)
+    material.metallic = 0.42
+    material.roughness = 0.82
+    mesh_instance.material_override = material
+    barrier.add_child(mesh_instance)
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = mesh.size
+    collision.shape = shape
+    barrier.add_child(collision)
+    add_child(barrier)
+    for offset in [-0.75, 0.0, 0.75]:
+        _box(pos + Vector3(offset, 0.62, 0.38), Vector3(0.24, 0.82, 0.035), Color(0.86, 0.48, 0.12), false)
+
 
 func _build_mission_setpiece(index: int) -> void:
     if is_instance_valid(mission_setpiece):
