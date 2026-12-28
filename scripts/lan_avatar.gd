@@ -157,16 +157,18 @@ func _attach_realistic_character() -> void:
     add_child(realistic_model_root)
     realistic_model_root.add_child(model_instance)
 
-    # Align the imported GLB's lowest mesh point with the soldier's ground plane.
-    var lowest_y := INF
-    var mesh_nodes := realistic_model_root.find_children("*", "MeshInstance3D", true, false)
-    for mesh_node in mesh_nodes:
-        var mesh_instance := mesh_node as MeshInstance3D
-        if mesh_instance != null and mesh_instance.mesh != null:
-            var world_bounds: AABB = mesh_instance.get_aabb() * mesh_instance.global_transform
-            lowest_y = minf(lowest_y, world_bounds.position.y)
-    if lowest_y != INF:
-        realistic_model_root.global_position.y += global_position.y - lowest_y
+    # Query render-backed mesh bounds only on a real display server.
+    # Godot's dummy renderer cannot provide mesh surface bounds in headless CI.
+    if DisplayServer.get_name() != "headless":
+        var lowest_y := INF
+        var mesh_nodes := realistic_model_root.find_children("*", "MeshInstance3D", true, false)
+        for mesh_node in mesh_nodes:
+            var mesh_instance := mesh_node as MeshInstance3D
+            if mesh_instance != null and mesh_instance.mesh != null:
+                var world_bounds: AABB = mesh_instance.get_aabb() * mesh_instance.global_transform
+                lowest_y = minf(lowest_y, world_bounds.position.y)
+        if lowest_y != INF:
+            realistic_model_root.global_position.y += global_position.y - lowest_y
     body_root.visible = false
 
 
