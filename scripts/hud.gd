@@ -601,9 +601,9 @@ func show_main_menu() -> void:
     menu_panel.anchor_right = 0.5
     menu_panel.anchor_bottom = 0.5
     menu_panel.offset_left = -210
-    menu_panel.offset_top = -250
+    menu_panel.offset_top = -280
     menu_panel.offset_right = 210
-    menu_panel.offset_bottom = 250
+    menu_panel.offset_bottom = 280
     var panel_style := StyleBoxFlat.new()
     panel_style.bg_color = Color(0.055, 0.075, 0.095, 0.98)
     panel_style.border_color = Color(0.72, 0.55, 0.28, 0.9)
@@ -677,6 +677,33 @@ func show_main_menu() -> void:
     root.remove_child(lan_button)
     lan_button.pressed.connect(show_lan_lobby)
     menu_panel.add_child(lan_button)
+
+    var quality_label := Label.new()
+    quality_label.text = "GRAPHICS QUALITY"
+    quality_label.position = Vector2(30, 462)
+    quality_label.size = Vector2(360, 20)
+    quality_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    quality_label.add_theme_font_size_override("font_size", 12)
+    quality_label.add_theme_color_override("font_color", Color(0.83, 0.62, 0.31))
+    menu_panel.add_child(quality_label)
+
+    var quality_names := ["LOW", "MED", "HIGH", "ULTRA"]
+    var quality_profiles := ["LOW", "MEDIUM", "HIGH", "ULTRA"]
+    for i in range(quality_names.size()):
+        var quality_button := _make_button(quality_names[i], Vector2(32 + i * 91, 484), Vector2(84, 34))
+        root.remove_child(quality_button)
+        quality_button.add_theme_font_size_override("font_size", 12)
+        quality_button.pressed.connect(func(): _set_graphics_profile(quality_profiles[i]))
+        menu_panel.add_child(quality_button)
+
+    var adaptive_button := _make_button("ADAPTIVE: ON", Vector2(55, 524), Vector2(310, 30))
+    root.remove_child(adaptive_button)
+    adaptive_button.add_theme_font_size_override("font_size", 12)
+    adaptive_button.pressed.connect(func(): _toggle_adaptive_quality(adaptive_button))
+    menu_panel.add_child(adaptive_button)
+    if is_instance_valid(game.graphics_quality):
+        adaptive_button.text = "ADAPTIVE: ON" if game.graphics_quality.adaptive_quality else "ADAPTIVE: OFF"
+
     selected_mission = clampi(game.campaign_mission, 0, game.unlocked_mission)
     _refresh_mission_choice()
 
@@ -875,3 +902,16 @@ func _refresh_lan_roster(roster: Dictionary) -> void:
             ready_to_start = blue > 0 and red > 0
         lan_start_button.disabled = not ready_to_start
         lan_start_button.text = "START TEAM MATCH" if ready_to_start else "WAITING FOR BOTH TEAMS"
+
+
+func _set_graphics_profile(profile_name: String) -> void:
+    if is_instance_valid(game):
+        game.set_graphics_quality(profile_name, game.graphics_quality.adaptive_quality)
+        set_message("GRAPHICS: " + profile_name)
+
+func _toggle_adaptive_quality(button: Button) -> void:
+    if not is_instance_valid(game) or not is_instance_valid(game.graphics_quality):
+        return
+    var enabled: bool = not game.graphics_quality.adaptive_quality
+    game.set_graphics_quality(game.graphics_quality.current_profile, enabled)
+    button.text = "ADAPTIVE: ON" if enabled else "ADAPTIVE: OFF"
