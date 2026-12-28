@@ -479,6 +479,7 @@ func _build_battlefield_dressing() -> void:
         var rubble_mesh := BoxMesh.new()
         rubble_mesh.size = Vector3(rng.randf_range(0.16, 0.62), rng.randf_range(0.08, 0.28), rng.randf_range(0.18, 0.58))
         rubble.mesh = rubble_mesh
+        rubble.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         var edge := -1.0 if i % 2 == 0 else 1.0
         rubble.position = Vector3(edge * rng.randf_range(8.8, 15.4), rubble_mesh.size.y * 0.5, rng.randf_range(-15.0, 15.0))
         rubble.rotation = Vector3(rng.randf_range(-0.2, 0.2), rng.randf_range(-PI, PI), rng.randf_range(-0.18, 0.18))
