@@ -55,6 +55,7 @@ func _ready() -> void:
     _build_arena()
     _build_environment_details()
     _build_port_skyline()
+    _build_industrial_district()
     _build_rain()
     _build_tactical_cover()
     _build_mission_setpiece(0)
@@ -957,3 +958,61 @@ func _on_lan_match_finished(winner_team: int, reason: String) -> void:
 func _on_pvp_event(message: String) -> void:
     if is_instance_valid(hud):
         hud.set_message(message)
+
+
+func _build_industrial_district() -> void:
+    # Large, clearly visible warehouse blocks placed just beyond the existing street buildings.
+    var concrete := StandardMaterial3D.new()
+    concrete.albedo_color = Color(0.19, 0.205, 0.20)
+    concrete.roughness = 0.94
+    var dark := StandardMaterial3D.new()
+    dark.albedo_color = Color(0.075, 0.09, 0.10)
+    dark.roughness = 0.82
+    var glass := StandardMaterial3D.new()
+    glass.albedo_color = Color(0.025, 0.07, 0.085)
+    glass.metallic = 0.42
+    glass.roughness = 0.18
+    var rust := StandardMaterial3D.new()
+    rust.albedo_color = Color(0.27, 0.105, 0.065)
+    rust.roughness = 0.9
+
+    # Warehouse facades occupy the rear sightlines, not distant off-map coordinates.
+    var sites := [
+        [Vector3(-34.0, 0.0, -31.0), Vector3(19.0, 15.0, 13.0)],
+        [Vector3(34.0, 0.0, -31.0), Vector3(19.0, 17.0, 13.0)],
+        [Vector3(-34.0, 0.0, 31.0), Vector3(19.0, 14.0, 13.0)],
+        [Vector3(34.0, 0.0, 31.0), Vector3(19.0, 16.0, 13.0)]
+    ]
+    for i in range(sites.size()):
+        var pos: Vector3 = sites[i][0]
+        var size: Vector3 = sites[i][1]
+        _box(pos + Vector3(0, size.y * 0.5, 0), size, concrete, true)
+        # Recessed loading doors and upper factory windows on the road-facing wall.
+        for bay in range(4):
+            var x := pos.x - size.x * 0.37 + float(bay) * size.x * 0.245
+            _box(Vector3(x, 2.0, pos.z - 6.62), Vector3(3.0, 3.8, 0.16), dark.albedo_color, false)
+            _box(Vector3(x, 2.0, pos.z - 6.73), Vector3(2.55, 3.35, 0.08), dark.albedo_color, false)
+            _box(Vector3(x, size.y * 0.72, pos.z - 6.66), Vector3(2.8, 1.15, 0.10), glass.albedo_color, false)
+            _box(Vector3(x, 4.05, pos.z - 6.82), Vector3(3.2, 0.18, 0.32), rust.albedo_color, false)
+        for vent in range(3):
+            var vx := pos.x - 5.0 + float(vent) * 5.0
+            _box(Vector3(vx, size.y + 0.85, pos.z), Vector3(1.3, 1.7, 1.2), dark.albedo_color, false)
+            _box(Vector3(vx, size.y + 1.75, pos.z), Vector3(1.8, 0.16, 1.5), rust.albedo_color, false)
+
+    # Power poles and crossarms silhouette against the sky along both flanks.
+    for side in [-1.0, 1.0]:
+        for z in [-38.0, 0.0, 38.0]:
+            _box(Vector3(side * 43.0, 5.0, z), Vector3(0.28, 10.0, 0.28), dark.albedo_color, false)
+            _box(Vector3(side * 43.0, 9.5, z), Vector3(3.2, 0.18, 0.22), rust.albedo_color, false)
+        _box(Vector3(side * 43.0, 0.65, 0), Vector3(0.8, 1.3, 72.0), concrete.albedo_color, true)
+
+    # Visible floodlight towers add scale and practical illumination.
+    for pos in [Vector3(-41.0, 0.0, -28.0), Vector3(41.0, 0.0, 28.0)]:
+        _box(pos + Vector3(0, 7.0, 0), Vector3(0.42, 14.0, 0.42), dark.albedo_color, false)
+        _box(pos + Vector3(0, 14.1, 0), Vector3(3.4, 0.4, 1.1), rust.albedo_color, false)
+        var flood := OmniLight3D.new()
+        flood.position = pos + Vector3(0, 13.7, 0)
+        flood.light_color = Color(0.72, 0.82, 0.92)
+        flood.light_energy = 1.0
+        flood.omni_range = 22.0
+        add_child(flood)
