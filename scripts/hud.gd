@@ -44,6 +44,8 @@ var lan_start_button: Button
 var lan_score_label: Label
 var lan_roster_cache: Dictionary = {}
 var lan_scores_cache: Dictionary = {}
+var radio_label: Label
+var radio_sequence := 0
 var lan_state_cache: Dictionary = {}
 
 func setup(owner) -> void:
@@ -512,6 +514,39 @@ func set_message(value: String) -> void:
     await get_tree().create_timer(1.0).timeout
     if is_instance_valid(message_label):
         message_label.text = ""
+
+func show_radio_transmission(speaker: String, line: String, duration: float = 6.0) -> void:
+    radio_sequence += 1
+    var sequence := radio_sequence
+    if is_instance_valid(radio_label):
+        radio_label.queue_free()
+    radio_label = Label.new()
+    radio_label.anchor_left = 0.5
+    radio_label.anchor_right = 0.5
+    radio_label.anchor_top = 1.0
+    radio_label.anchor_bottom = 1.0
+    radio_label.offset_left = -330
+    radio_label.offset_right = 330
+    radio_label.offset_top = -142
+    radio_label.offset_bottom = -54
+    radio_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+    radio_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    radio_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    radio_label.text = "RADIO // %s\\n%s" % [speaker, line]
+    radio_label.add_theme_font_size_override("font_size", 17)
+    radio_label.add_theme_color_override("font_color", Color(0.82, 0.88, 0.91))
+    radio_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 1))
+    radio_label.add_theme_constant_override("shadow_offset_x", 2)
+    radio_label.add_theme_constant_override("shadow_offset_y", 2)
+    radio_label.add_theme_color_override("font_outline_color", Color(0.015, 0.025, 0.035, 0.95))
+    radio_label.add_theme_constant_override("outline_size", 3)
+    radio_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    radio_label.z_index = 25
+    root.add_child(radio_label)
+    await get_tree().create_timer(duration).timeout
+    if sequence == radio_sequence and is_instance_valid(radio_label):
+        radio_label.queue_free()
+        radio_label = null
 
 func show_game_over() -> void:
     message_label.text = "MISSION FAILED"
