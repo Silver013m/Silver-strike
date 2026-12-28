@@ -17,6 +17,9 @@ jobs:
       - name: Download CC0 3D game assets
         run: |
           mkdir -p assets/weapons/models assets/characters
+          mkdir -p assets/environment
+          curl --retry 3 --retry-delay 2 -fL "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/overcast_soil_puresky_1k.hdr" -o assets/environment/overcast_soil_puresky_1k.hdr
+          python -c "assert open('assets/environment/overcast_soil_puresky_1k.hdr', 'rb').read(10).startswith(b'#?RADIANCE')"
           curl --retry 3 --retry-delay 2 -fL "https://mint.gg/free-3d-models/download/special-forces-soldier.glb" -o assets/characters/special-forces-soldier.glb
           test "$(head -c 4 assets/characters/special-forces-soldier.glb)" = "glTF"
           test "$(stat -c%s assets/characters/special-forces-soldier.glb)" -gt 1000000
