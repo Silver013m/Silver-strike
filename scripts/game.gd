@@ -7,6 +7,7 @@ const BARREL_SCRIPT = preload("res://scripts/explosive_barrel.gd")
 const PICKUP_SCRIPT = preload("res://scripts/pickup.gd")
 const LAN_SCRIPT = preload("res://scripts/lan_multiplayer.gd")
 const LAN_AVATAR_SCRIPT = preload("res://scripts/lan_avatar.gd")
+const GRAPHICS_SCRIPT = preload("res://scripts/graphics_quality.gd")
 
 var player: CharacterBody3D
 var hud: CanvasLayer
@@ -36,6 +37,7 @@ var mission_setpiece: Node3D
 var lan_session: Node
 var remote_avatars: Dictionary = {}
 var lan_state_timer := 0.0
+var graphics_quality: Node
 
 func _ready() -> void:
     lan_session = Node.new()
@@ -44,6 +46,11 @@ func _ready() -> void:
     add_child(lan_session)
     _load_progress()
     _build_environment()
+    graphics_quality = Node.new()
+    graphics_quality.name = "GraphicsQuality"
+    graphics_quality.set_script(GRAPHICS_SCRIPT)
+    add_child(graphics_quality)
+    graphics_quality.setup(active_environment, sun_light)
     _build_arena()
     _build_environment_details()
     _build_tactical_cover()
