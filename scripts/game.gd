@@ -54,6 +54,7 @@ func _ready() -> void:
     _build_arena()
     _build_environment_details()
     _build_tactical_cover()
+    _build_battlefield_dressing()
     _build_mission_setpiece(0)
     _spawn_player()
     hud = CanvasLayer.new()
