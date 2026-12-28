@@ -239,10 +239,10 @@ The source files are being transferred from the v1.7 archive. Audio assets are n
 
 
 ## v3.2 — Android graphics foundation
-- Added a dedicated graphics-quality controller with Low, Medium, High, and Ultra profiles.
+- Added a dedicated graphics-quality controller with Low, Medium, High, and Ultra profiles, selectable from the main menu.
 - Profiles tune 3D render scale, shadow availability, atmospheric fog, ambient lighting, and frame-rate caps.
 - Adaptive quality samples frame rate and steps down after sustained low performance; it steps back up only after a longer stable period to avoid rapid profile oscillation.
-- The selected profile and adaptive-quality preference are saved locally in `user://graphics_settings.cfg`.
+- The selected profile and adaptive-quality preference are saved locally in `user://graphics_settings.cfg`; the main menu includes an Adaptive ON/OFF toggle.
 - The controller is initialized after the world environment and key directional light are created; existing gameplay, touch controls, campaign flow, and LAN systems are not modified.
 - This is a graphics/performance foundation, not a claim of completed AAA art replacement. Realistic soldier, environment, and weapon asset integration remains a separate content pass. GL Compatibility also limits some advanced rendering features, so the current profiles prioritize Android compatibility.
 - Godot import, runtime validation, APK export, and physical-device FPS/thermal testing must pass before this change is considered verified.
