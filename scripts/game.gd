@@ -655,3 +655,8 @@ func _on_lan_match_finished(winner_team: int, reason: String) -> void:
 func _on_pvp_event(message: String) -> void:
     if is_instance_valid(hud):
         hud.set_message(message)
+
+
+func set_graphics_quality(profile_name: String, adaptive: bool = true) -> void:
+    if is_instance_valid(graphics_quality):
+        graphics_quality.set_profile(profile_name, adaptive)
