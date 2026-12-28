@@ -54,6 +54,7 @@ func _ready() -> void:
     _build_environment()
     _build_arena()
     _build_environment_details()
+    _build_rain()
     _build_tactical_cover()
     _build_mission_setpiece(0)
     _spawn_player()
@@ -127,9 +128,90 @@ func _build_environment() -> void:
     sun_light = sun
     add_child(sun)
 
+func _build_wet_road_surface() -> void:
+    var road := StaticBody3D.new()
+    road.name = "WetAsphaltRoad"
+    road.position = Vector3(0, -0.55, 0)
+    var road_mesh := MeshInstance3D.new()
+    var slab := BoxMesh.new()
+    slab.size = Vector3(92, 1.1, 92)
+    road_mesh.mesh = slab
+    var asphalt := StandardMaterial3D.new()
+    asphalt.albedo_color = Color(0.075, 0.085, 0.095)
+    asphalt.roughness = 0.34
+    asphalt.metallic = 0.16
+    asphalt.metallic_specular = 0.72
+    road_mesh.material_override = asphalt
+    road.add_child(road_mesh)
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = slab.size
+    collision.shape = shape
+    road.add_child(collision)
+    add_child(road)
+
+    # Irregular shallow puddles catch practical street lights on the asphalt.
+    var puddle_mat := StandardMaterial3D.new()
+    puddle_mat.albedo_color = Color(0.055, 0.075, 0.09, 0.58)
+    puddle_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    puddle_mat.roughness = 0.12
+    puddle_mat.metallic = 0.24
+    for i in range(22):
+        var puddle := MeshInstance3D.new()
+        var patch := PlaneMesh.new()
+        patch.size = Vector2(randf_range(0.8, 3.8), randf_range(0.35, 1.7))
+        puddle.mesh = patch
+        puddle.position = Vector3(randf_range(-40.0, 40.0), 0.012, randf_range(-40.0, 40.0))
+        puddle.rotation.y = randf_range(-PI, PI)
+        puddle.material_override = puddle_mat
+        add_child(puddle)
+
+    # Asphalt repairs and drainage seams break up the otherwise uniform surface.
+    var repair_mat := StandardMaterial3D.new()
+    repair_mat.albedo_color = Color(0.105, 0.11, 0.115)
+    repair_mat.roughness = 0.78
+    for i in range(16):
+        var repair := MeshInstance3D.new()
+        var patch := BoxMesh.new()
+        patch.size = Vector3(randf_range(1.0, 4.0), 0.018, randf_range(0.35, 1.1))
+        repair.mesh = patch
+        repair.position = Vector3(randf_range(-39.0, 39.0), 0.018, randf_range(-39.0, 39.0))
+        repair.rotation.y = randf_range(-PI, PI)
+        repair.material_override = repair_mat
+        add_child(repair)
+
+
+func _build_rain() -> void:
+    var rain := GPUParticles3D.new()
+    rain.name = "ColdRain"
+    rain.amount = 280
+    rain.lifetime = 1.35
+    rain.preprocess = 0.8
+    rain.position = Vector3(0, 11, 0)
+    rain.visibility_aabb = AABB(Vector3(-48, -12, -48), Vector3(96, 26, 96))
+    var process := ParticleProcessMaterial.new()
+    process.direction = Vector3(0.0, -1.0, 0.0)
+    process.spread = 4.0
+    process.initial_velocity_min = 17.0
+    process.initial_velocity_max = 21.0
+    process.gravity = Vector3(0.0, -1.5, 0.0)
+    process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+    process.emission_box_extents = Vector3(44, 12, 44)
+    rain.process_material = process
+    var streak := QuadMesh.new()
+    streak.size = Vector2(0.018, 0.34)
+    var rain_material := StandardMaterial3D.new()
+    rain_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    rain_material.albedo_color = Color(0.58, 0.68, 0.76, 0.34)
+    rain_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    streak.material = rain_material
+    rain.draw_pass_1 = streak
+    add_child(rain)
+
+
 func _build_arena() -> void:
     # Open, traversable combat boulevard: no artificial arena walls.
-    _box(Vector3(0, -0.55, 0), Vector3(92, 1.1, 92), Color(0.105, 0.115, 0.125), true)
+    _build_wet_road_surface()
 
     var asphalt := StandardMaterial3D.new()
     asphalt.albedo_color = Color(0.105, 0.115, 0.125)
@@ -280,6 +362,54 @@ func _build_city_building(center: Vector3, footprint: Vector3, style: int) -> vo
             side_window.position = center + Vector3(side * (footprint.x * 0.5 + 0.045), y, 0)
             side_window.material_override = glass
             add_child(side_window)
+
+    # Street-facing industrial frontage: loading shutter, service door,
+    # lintels, vertical mullions, pipework and wall-mounted plant.
+    var front_z := center.z - footprint.z * 0.5 - 0.13
+    var loading_width := minf(footprint.x * 0.42, 4.6)
+    _box(Vector3(center.x, 1.55, front_z), Vector3(loading_width, 2.75, 0.16), Color(0.105, 0.12, 0.13), false)
+    for slat in range(9):
+        var slat_y := 0.28 + float(slat) * 0.29
+        _box(Vector3(center.x, slat_y, front_z - 0.095), Vector3(loading_width - 0.18, 0.045, 0.035), Color(0.25, 0.28, 0.29), false)
+    var door_x := center.x + footprint.x * 0.31
+    _box(Vector3(door_x, 1.12, front_z - 0.02), Vector3(1.15, 2.2, 0.13), Color(0.075, 0.085, 0.09), false)
+    _box(Vector3(door_x, 2.28, front_z - 0.11), Vector3(1.32, 0.12, 0.16), trim.albedo_color, false)
+
+    # Repeated mullions and slab edges give each floor a readable construction rhythm.
+    for floor_index in range(maxi(2, int(height / 3.2))):
+        var floor_y := 1.8 + float(floor_index) * 3.0
+        if floor_y > height - 0.8:
+            continue
+        for mullion_index in range(1, 5):
+            var mullion_x := center.x - footprint.x * 0.34 + float(mullion_index) * footprint.x * 0.17
+            _box(Vector3(mullion_x, floor_y, front_z + 0.015), Vector3(0.055, 1.02, 0.10), trim.albedo_color, false)
+        _box(Vector3(center.x, floor_y + 0.66, front_z + 0.025), Vector3(footprint.x * 0.84, 0.075, 0.12), trim.albedo_color, false)
+
+    # External rainwater downpipes and electrical conduit.
+    for side in [-1.0, 1.0]:
+        var pipe := MeshInstance3D.new()
+        var pipe_mesh := CylinderMesh.new()
+        pipe_mesh.top_radius = 0.045
+        pipe_mesh.bottom_radius = 0.055
+        pipe_mesh.height = height
+        pipe.mesh = pipe_mesh
+        pipe.position = center + Vector3(side * (footprint.x * 0.46), height * 0.5, -footprint.z * 0.5 - 0.19)
+        pipe.material_override = trim
+        add_child(pipe)
+        _box(center + Vector3(side * (footprint.x * 0.5 + 0.16), height * 0.42, -footprint.z * 0.5 - 0.16),
+            Vector3(0.22, 0.18, 0.22), Color(0.14, 0.15, 0.15), false)
+
+    # Weathered service units, brackets and warning placard.
+    for unit_index in range(2):
+        var unit_x := center.x - footprint.x * 0.22 + float(unit_index) * footprint.x * 0.44
+        _box(Vector3(unit_x, 2.85, front_z - 0.32), Vector3(1.25, 0.72, 0.62), Color(0.16, 0.18, 0.18), false)
+        for vent in range(5):
+            _box(Vector3(unit_x - 0.42 + float(vent) * 0.21, 2.85, front_z - 0.65),
+                Vector3(0.035, 0.48, 0.025), trim.albedo_color, false)
+    _box(Vector3(center.x - footprint.x * 0.28, 4.0, front_z - 0.10),
+        Vector3(minf(footprint.x * 0.34, 3.4), 0.62, 0.12), Color(0.12, 0.15, 0.16), false)
+    _box(Vector3(center.x - footprint.x * 0.28, 4.0, front_z - 0.18),
+        Vector3(minf(footprint.x * 0.28, 2.8), 0.055, 0.035), Color(0.72, 0.42, 0.17), false)
 
     # Roof parapet, HVAC housings and rooftop antenna.
     _box(center + Vector3(0, height + 0.18, 0), Vector3(footprint.x + 0.25, 0.35, footprint.z + 0.25), trim.albedo_color, false)
