@@ -3,7 +3,7 @@ name: Godot source validation
 
 on:
   push:
-    branches: [main]
+    branches: [main, contest/blackout-last-signal]
   pull_request:
     branches: [main]
 
