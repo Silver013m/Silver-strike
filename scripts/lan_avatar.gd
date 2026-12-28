@@ -102,6 +102,7 @@ func _build_soldier() -> void:
     _add_capsule(left_arm, 0.105, 0.48, Vector3(0, -0.20, 0), torso_material)
     _add_capsule(left_arm, 0.075, 0.24, Vector3(0, -0.43, -0.015), boot_material)
     _add_capsule(left_arm, 0.13, 0.18, Vector3(0, -0.035, 0), armor_material)
+    _add_capsule(left_arm, 0.072, 0.15, Vector3(0, -0.535, -0.055), boot_material)
 
     right_arm = Node3D.new()
     right_arm.position = Vector3(0.39, 0.31, 0)
@@ -109,6 +110,7 @@ func _build_soldier() -> void:
     _add_capsule(right_arm, 0.105, 0.48, Vector3(0, -0.20, 0), torso_material)
     _add_capsule(right_arm, 0.075, 0.24, Vector3(0, -0.43, -0.015), boot_material)
     _add_capsule(right_arm, 0.13, 0.18, Vector3(0, -0.035, 0), armor_material)
+    _add_capsule(right_arm, 0.072, 0.15, Vector3(0, -0.535, -0.055), boot_material)
 
     # Team shoulder identifiers.
     _add_box(left_arm, Vector3(0.18, 0.11, 0.035), Vector3(0, -0.10, -0.105), team_material)
@@ -189,8 +191,12 @@ func _process(delta: float) -> void:
     left_leg.rotation.x = stride
     right_leg.rotation.x = -stride
     var reload_pose := 1.0 if is_reloading else 0.0
-    left_arm.rotation.x = -stride * 0.55 - 0.12 - reload_pose * 0.22
-    right_arm.rotation.x = stride * 0.55 - 0.12 - reload_pose * 0.52
+    # Bring both forearms forward into a stable two-handed rifle-ready stance.
+    # The left support hand reaches across the chest; the right hand stays near the grip.
+    left_arm.rotation.x = 0.78 - stride * 0.10 - reload_pose * 0.48
+    left_arm.rotation.z = 0.72
+    right_arm.rotation.x = 0.88 + stride * 0.08 - reload_pose * 0.18
+    right_arm.rotation.z = -0.16
     body_root.position.y = absf(sin(animation_time * 2.0)) * 0.035 * moving_amount + jump_pose - (0.22 if is_crouched else 0.0)
     body_root.scale.y = 0.88 if is_crouched else 1.0
     weapon_root.position.y = 0.02 + absf(sin(animation_time * 2.0)) * 0.018 * moving_amount + reload_pose * 0.07
