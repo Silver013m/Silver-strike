@@ -214,6 +214,7 @@ func _make_first_person_arms() -> void:
     first_person_arms.add_child(arms_model)
 
 var weapon_model_holder: Node3D
+var weapon_animation_player: AnimationPlayer
 
 func _make_weapon() -> void:
     weapon_root = Node3D.new()
@@ -263,13 +264,35 @@ func _load_weapon_model(index: int) -> void:
         return
     var model := packed_model.instantiate()
     weapon_model_holder.add_child(model)
+    weapon_animation_player = _find_weapon_animation_player(model)
     var target_length: float = [0.88, 0.58, 0.98][index]
     var model_scale: float = target_length / WEAPON_MODEL_LENGTHS[index]
     model.scale = Vector3.ONE * model_scale
     model.position = WEAPON_MODEL_OFFSETS[index]
     _configure_weapon_pose(index)
 
+func _find_weapon_animation_player(node: Node) -> AnimationPlayer:
+    if node is AnimationPlayer:
+        return node as AnimationPlayer
+    for child in node.get_children():
+        var found := _find_weapon_animation_player(child)
+        if found != null:
+            return found
+    return null
+
+func _play_weapon_reload_animation(opening: bool) -> void:
+    if not is_instance_valid(weapon_animation_player):
+        return
+    var clip_name := "magazine-open" if opening else "magazine-close" if weapon_index == 0 else "open" if opening else "close"
+    if weapon_index == 0:
+        clip_name = "magazine-open" if opening else "magazine-close"
+    else:
+        clip_name = "open" if opening else "close"
+    if weapon_animation_player.has_animation(clip_name):
+        weapon_animation_player.play(clip_name)
+
 func _show_weapon_model_fallback() -> void:
+    weapon_animation_player = null
     var placeholder := MeshInstance3D.new()
     var mesh := BoxMesh.new()
     mesh.size = Vector3(0.16, 0.16, 0.62)
@@ -370,6 +393,7 @@ func _physics_process(delta: float) -> void:
                 weapon_states[weapon_index]["ammo"] = ammo
                 weapon_states[weapon_index]["reserve"] = reserve_ammo
                 reloading = false
+                _play_weapon_reload_animation(false)
                 if is_instance_valid(third_person_visual) and third_person_visual.has_method("set_reloading"):
                     third_person_visual.set_reloading(false)
                 game.hud.update_status()
@@ -563,6 +587,7 @@ func start_reload() -> void:
         game.lan_session.request_reload(weapon_index)
         game.lan_session.publish_player_action("reload", true)
     reloading = true
+    _play_weapon_reload_animation(true)
     if is_instance_valid(third_person_visual) and third_person_visual.has_method("set_reloading"):
         third_person_visual.set_reloading(true)
     reload_time = float(weapons[weapon_index]["reload"])
@@ -583,6 +608,8 @@ func apply_authoritative_ammo(ammo_list: Array, reserve_list: Array, reload_pend
     reserve_ammo = int(weapon_states[weapon_index]["reserve"])
     var was_reloading := reloading
     reloading = reload_pending
+    if was_reloading != reload_pending:
+        _play_weapon_reload_animation(reload_pending)
     if was_reloading and not reload_pending and game.game_mode == "LAN TEAM MATCH" and game.lan_session != null:
         game.lan_session.publish_player_action("reload", false)
     if is_instance_valid(third_person_visual) and third_person_visual.has_method("set_reloading"):
